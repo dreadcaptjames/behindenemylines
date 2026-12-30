@@ -18,20 +18,22 @@ The whole campaign is playable, from landing to Shelter Twelve. Each act is one 
 | II, Blacksite Zero | intake, containment cells, power wing, reactor | bore beacons, EMS strike, magnetic grips, plasma gun | Reactor Sentinel |
 | III, The Survivors Below | freight line, pumpworks, conversion works, shelter | twin-burn jets | Overseer Engine |
 
-Not done: key rebinding from the old version is not ported, and the radio portraits are still the old art.
+Not done: the radio portraits are still the old art.
 
 ## Play and test
 
 Open `index.html` in a browser; there is no build step.
 
     node tests/test_reachability.js   # explores all three maps with the real movement physics
+    node tests/test_controls.js       # bindings, device switching, controls screen
     node tests/test_rules.js          # combat, stratagems, saving, the boss, random play
 
 ## Files in `js/`, in load order
 
 | File | Holds |
 | --- | --- |
-| `core.js` | input, synthesised sound, music |
+| `core.js` | settings, maths, synthesised sound, music |
+| `bindings.js` | keyboard, mouse, controller and touch input, presets, rebinding, controls screen |
 | `world.js` | tiles, collision, sky, lighting |
 | `rig.js` | skeletons, inverse kinematics, character drawing, hit zones |
 | `scenery.js` | zone palettes, terrain and wall art, landmarks, atmosphere |

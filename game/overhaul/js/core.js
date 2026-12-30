@@ -15,42 +15,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('bel2_' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
   del(k) { try { localStorage.removeItem('bel2_' + k); } catch (e) { /* private mode */ } }
 };
-const settings = Object.assign({ music: .6, sfx: .8, shake: true, lowFx: false }, store.get('settings', {}));
-
-// ---------------------------------------------------------------- input
-const KEYMAP = {
-  left: ['a', 'arrowleft'], right: ['d', 'arrowright'], up: ['w', 'arrowup'], down: ['s', 'arrowdown'],
-  jump: [' '], dive: ['shift'], prone: ['c'], fire: ['f'], grenade: ['g'], reload: ['r'], stim: ['v'],
-  use: ['e'], strat: ['q'], swap: ['x'], w1: ['1'], w2: ['2'], w3: ['3'], map: ['m'], pause: ['escape', 'p'], ok: ['enter']
-};
-const Input = {
-  keys: new Set(), held: {}, tapped: {}, touch: {}, pad: {}, mouse: { x: W / 2, y: H / 2, down: false, seen: false },
-  padAim: null, touchAim: null, moveX: 0, queue: new Set(), device: 'keys',
-  tap(a) { return !!this.tapped[a]; }, down(a) { return !!this.held[a]; },
-  press(a) { this.queue.add(a); },
-  poll() {
-    const pad = [...(navigator.getGamepads?.() || [])].find(Boolean), P = {};
-    this.padAim = null; this.moveX = 0;
-    if (pad) {
-      const b = i => !!pad.buttons[i]?.pressed, ax = i => pad.axes[i] || 0;
-      Object.assign(P, {
-        left: b(14) || ax(0) < -.35, right: b(15) || ax(0) > .35, up: b(12) || ax(1) < -.55, down: b(13) || ax(1) > .55,
-        jump: b(0), dive: b(1), reload: b(2), use: b(3), strat: b(4), grenade: b(5), stim: b(6), fire: b(7),
-        map: b(8), pause: b(9), ok: b(0), prone: b(10), swap: b(11)
-      });
-      if (Math.hypot(ax(2), ax(3)) > .3) this.padAim = Math.atan2(ax(3), ax(2));
-      if (Object.values(P).some(Boolean) || this.padAim !== null) this.device = 'pad';
-    }
-    for (const a in KEYMAP) {
-      const now = KEYMAP[a].some(k => this.keys.has(k)) || !!P[a] || !!this.touch[a] ||
-        (a === 'fire' && this.mouse.down) || (a === 'fire' && this.touchAim?.fire);
-      this.tapped[a] = (now && !this.held[a]) || this.queue.has(a);
-      this.held[a] = !!now;
-    }
-    this.queue.clear();
-  },
-  clear() { this.keys.clear(); this.queue.clear(); this.mouse.down = false; this.touch = {}; this.touchAim = null; }
-};
+const settings = Object.assign({ music: .6, sfx: .8, shake: true, lowFx: false, assist: true, rumble: true, keyAim: 'mouse', southpaw: false }, store.get('settings', {}));
 
 // ---------------------------------------------------------------- sound
 // Weapons and impacts are synthesised, so every shot varies slightly.

@@ -27,11 +27,11 @@ function updatePlayer(p, dt) {
   if (p.dead > 0) { p.vx = damp(p.vx, 0, 3, dt); p.vy = Math.min(700, p.vy + MOVE.grav * dt); w.move(p, dt, { noStep: true }); p.stance = 2; p.h = 15; heroPose(p, dt); return; }
   // --- aiming
   const mz = heroSolve(p).sh, ox = p.x + mz[0] * p.face, oy = p.y + mz[1];
-  if (I.device === 'pad' && I.padAim !== null) p.aim = I.padAim;
-  else if (I.device === 'touch' && I.touchAim) p.aim = I.touchAim.a;
-  else if (I.device === 'keys' && I.mouse.seen) p.aim = Math.atan2(I.mouse.y + cam.y - oy, I.mouse.x + cam.x - ox);
-  else p.aim = damp(p.aim, p.face > 0 ? 0 : Math.PI, 14, dt);
-  const freeAim = (I.device === 'pad' && I.padAim !== null) || (I.device === 'touch' && I.touchAim) || (I.device === 'keys' && I.mouse.seen);
+  const stick = I.device === 'pad' ? I.padAim : I.device === 'touch' && I.touchAim ? I.touchAim.a : null;
+  if (stick !== null) p.aim = (settings.assist && !p.ball && assistAim(ox, oy, stick, .17, .65)) || stick;
+  else if (I.mouseAim()) p.aim = Math.atan2(I.mouse.y + cam.y - oy, I.mouse.x + cam.x - ox);
+  else { const f = p.face > 0 ? 0 : Math.PI, lift = p.ball ? .6 : I.down('up') && !p.ladder ? .8 : 0, to = (!lift && (settings.assist || I.device === 'keys') && assistAim(ox, oy, f, 1.1, 1)) || (p.face > 0 ? -lift : Math.PI + lift); p.aim += angDiff(to, p.aim) * (1 - Math.exp(-14 * dt)); }
+  const freeAim = stick !== null || I.mouseAim();
   const mv = strat ? 0 : (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
   if (p.dive <= 0 && !p.ladder) { if (freeAim) p.face = Math.cos(p.aim) < 0 ? -1 : 1; else if (mv) { if (mv !== p.face) p.aim = mv > 0 ? 0 : Math.PI; p.face = mv; } }
   else if (p.dive > 0) { p.face = p.diveDir; if (Math.cos(p.aim) * p.face < 0) p.aim = p.face > 0 ? 0 : Math.PI; }
@@ -90,7 +90,7 @@ function updatePlayer(p, dt) {
   // --- weapons
   const gun = curGun(p), key = p.guns[p.cur]; p.held = p.ball ? 'ball' : key; p.holster = damp(p.holster, strat || p.dive > .1 ? .55 : 0, 14, dt);
   if (!strat) {
-    for (const [a, i] of [['w1', 0], ['w2', 1], ['w3', 2]]) if (I.tap(a) && p.guns[i] && i !== p.cur) switchGun(p, i);
+    for (const [a, i] of [['w1', 0], ['w2', 1], ['w3', 2], ['w4', 3]]) if (I.tap(a) && p.guns[i] && i !== p.cur) switchGun(p, i);
     if (I.tap('swap') && p.guns.length > 1) switchGun(p, (p.cur + 1) % p.guns.length);
     if (I.tap('stim')) useStim(p);
     if (I.tap('grenade') && p.stimT <= 0) { if (p.nades > 0) { p.nades--; throwGrenade(p); } else game.toast('NO GRENADES'); }
@@ -115,13 +115,13 @@ function fireGun(p, gun, key) {
   p.ammo[key]--; p.cd = gun.rate; const m = heroMuzzle(p), steady = p.stance === 2 ? .3 : p.stance === 1 ? .6 : 1, move = Math.abs(p.vx) > 40 ? 1.7 : 1, sp = (gun.spread + p.bloom * .05) * steady * move;
   const s = heroSolve(p).sh; if (game.world.ray(p.x + s[0] * p.face, p.y + s[1], m.x, m.y)) { m.x = p.x + s[0] * p.face; m.y = p.y + s[1]; }
   for (let i = 0; i < gun.pellets; i++) { const a = p.aim + (gun.pellets > 1 ? rand(-gun.spread, gun.spread) : rand(-sp, sp)); game.shots.push({ x: m.x, y: m.y, vx: Math.cos(a) * gun.speed, vy: Math.sin(a) * gun.speed, team: 0, dmg: gun.dmg, pen: gun.pen, poise: gun.poise, life: gun.life || .9, rocket: gun.rocket, plasma: gun.plasma }); }
-  p.bloom = Math.min(1.6, p.bloom + gun.kick * .45 * steady); p.recoil = Math.min(1.5, p.recoil + gun.kick); p.flash = .05; cam.shake = Math.max(cam.shake, gun.kick * 1.5); cam.kick = -p.face * gun.kick * 1.4;
+  p.bloom = Math.min(1.6, p.bloom + gun.kick * .45 * steady); p.recoil = Math.min(1.5, p.recoil + gun.kick); p.flash = .05; Input.rumble(gun.kick > 1 ? .5 : 0, Math.min(1, gun.kick * .4), 60); cam.shake = Math.max(cam.shake, gun.kick * 1.5); cam.kick = -p.face * gun.kick * 1.4;
   if (gun.kick > 1) p.vx -= Math.cos(p.aim) * gun.kick * (p.ground ? 26 : 52); Snd.play(gun.snd); FX.muzzle(m.x, m.y, p.aim, gun.kick); if (!gun.rocket) FX.casing(p.x + p.face * 5, p.y - 30, p.face); alertNear(p.x, p.y, 330);
   if (key === 'eat') { p.guns.splice(p.cur, 1); p.cur = 0; FX.smoke(p.x - Math.cos(p.aim) * 22, m.y, 12, 40); }
 }
 function damagePlayer(n, from, o = {}) {
   const p = game.p; if (p.dead > 0 || game.state !== 'play' || game.god || (p.inv > 0 && n < 900)) return false;
-  p.hp -= n * (game.flags.armor ? .75 : 1); p.hurtT = .3; p.inv = .1; cam.shake = Math.max(cam.shake, 3 + n * .1); game.vignette = 1; Snd.play('hurt'); FX.blood(p.x, p.y - p.h * .6, from); if (from) { p.vx += from * Math.min(140, n * 4); }
+  p.hp -= n * (game.flags.armor ? .75 : 1); p.hurtT = .3; p.inv = .1; cam.shake = Math.max(cam.shake, 3 + n * .1); game.vignette = 1; Input.rumble(.7, .4, 140 + Math.min(200, n * 4)); Snd.play('hurt'); FX.blood(p.x, p.y - p.h * .6, from); if (from) { p.vx += from * Math.min(140, n * 4); }
   if (n >= 24 && o.knock !== false && p.dive <= 0) p.vy = Math.min(p.vy, -120); p.stimT = 0;
   if (p.hp <= 0) { p.hp = 0; p.dead = 2.6; p.ball = null; game.strat.open = false; p.ladder = false; p.dive = 0; p.vy = -190; p.vx = (from || -p.face) * 120; game.deaths++; Snd.play('boom', .5); } return true;
 }

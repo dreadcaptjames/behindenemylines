@@ -29,15 +29,15 @@ function toTitle() { game.state = 'title'; Menu.i = 0; Menu.conf = false; Music.
 function titleScene() { game.act = 1; game.maps = {}; game.flags = {}; game.killed = new Set(); game.intel = new Set(); build(); game.enemies = []; game.p = newPlayer(66 * T, 27 * T); game.p.jet = true; game.p.aim = 0; cam.x = 66 * T - 440; cam.y = 27 * T - 232; }
 function snapCam() { const p = game.p; cam.x = clamp(p.x - W / 2, 0, game.world.w * T - W); cam.y = clamp(p.y - 215, 0, game.world.h * T - H); }
 function updateCam(dt) {
-  const p = game.p, w = game.world, look = Input.device === 'keys' && Input.mouse.seen ? (Input.mouse.x - W / 2) * .26 : p.face * 62, ly = Input.device === 'keys' && Input.mouse.seen ? (Input.mouse.y - H / 2) * .2 : Math.sin(p.aim) * 30; let tx = p.x + look - W / 2; const ty = p.y - 212 + ly + (p.vy > 300 ? 40 : 0);
+  const p = game.p, w = game.world, look = Input.mouseAim() ? (Input.mouse.x - W / 2) * .26 : p.face * 62, ly = Input.mouseAim() ? (Input.mouse.y - H / 2) * .2 : Math.sin(p.aim) * 30; let tx = p.x + look - W / 2; const ty = p.y - 212 + ly + (p.vy > 300 ? 40 : 0);
   if (game.boss) tx = clamp(lerp(tx, (p.x + game.boss.x) / 2 - W / 2, .4), act().boss.arena[0] * T - 32, act().boss.arena[1] * T + 32 - W);
   cam.x = clamp(damp(cam.x, tx, 6, dt), 0, w.w * T - W); cam.y = clamp(damp(cam.y, ty, p.ground || p.ladder ? 7 : 5, dt), 0, w.h * T - H); cam.shake = damp(cam.shake, 0, 7, dt); cam.kick = damp(cam.kick, 0, 14, dt);
 }
 const HINTS = [ // contextual teaching: shown where first needed, never again once done
-  [q => q.p.x < 24 * T && game.time > 1, () => Input.device === 'touch' ? 'Left stick moves. Right stick aims, and fires when pushed out.' : Input.device === 'pad' ? 'Left stick moves, right stick aims, RT fires' : 'A and D to move, SPACE to jump. Aim with the mouse, click to fire.'],
+  [q => q.p.x < 24 * T && game.time > 1, () => Input.device === 'touch' ? `${settings.touchFlip ? 'Right' : 'Left'} stick moves. ${settings.touchFlip ? 'Left' : 'Right'} stick aims, and fires when pushed out.` : Input.device === 'pad' ? `Left stick moves, right stick aims. ${keyName('fire')} fires, ${keyName('jump')} jumps.` : `${keyName('left')} and ${keyName('right')} to move, ${keyName('jump')} to jump. ${settings.keyAim === 'auto' ? keyName('fire') + ' fires, and aim finds targets for you.' : 'Aim with the mouse, ' + keyName('fire').toLowerCase() + ' to fire.'}`],
   [q => q.p.x > 25 * T && q.p.x < 35 * T, () => `${keyName('dive')} dives. You cannot be hit as you launch, and landing prone steadies your aim.`],
-  [q => q.p.x > 36 * T && q.p.x < 50 * T, () => 'Aim for the head. Red barrels explode.'], [q => q.p.x > 53 * T && q.p.x < 60 * T && q.p.y > 38 * T && q.p.y < 45 * T, () => 'Ladders: hold up or down'],
-  [q => game.flags.field && !game.flags.used && q.p.y < 30 * T && q.p.x < 80 * T, () => `${keyName('strat')} opens stratagems. Enter right, right, up. Then throw the beacon into the trench.`],
+  [q => q.p.x > 36 * T && q.p.x < 50 * T, () => 'Aim for the head. Red barrels explode.'], [q => q.p.x > 53 * T && q.p.x < 60 * T && q.p.y > 38 * T && q.p.y < 45 * T, () => `Ladders: hold ${keyName('up')} or ${keyName('down')}`],
+  [q => game.flags.field && !game.flags.used && q.p.y < 30 * T && q.p.x < 80 * T, () => `${keyName('strat')} opens stratagems. Enter right, right, up${Input.device === 'pad' ? ' on the D-pad' : ''}. Then throw the beacon into the trench.`],
   [q => q.p.hp < 45 && q.p.stims > 0, () => `${keyName('stim')} uses a stim`], [q => q.p.x > 164 * T && q.p.x < 176 * T && q.p.y < 46 * T, () => 'Heavy armour deflects rifle fire. Shoot the head, get behind, or bring explosives.']
 ];
 let acc = 0;
@@ -69,12 +69,12 @@ function render(dt) {
   FX.draw(g, true);
   Air.motes(g, t); Air.foreground(g); Air.finish(g);
   cam.x = ox; cam.y = oy; ui.imageSmoothingEnabled = false; ui.drawImage(scene, 0, 0, 1280, 720);
-  if (game.state === 'title') drawTitle(t); else { if (game.state === 'play' && !game.map) drawHUD(dt); if (game.map) drawMapScreen(); else if (game.state === 'pause') drawPause(); else if (game.state === 'end') drawEnd(); } if (game.fade > 0) { game.fade -= dt; R(`rgba(4,5,7,${clamp(game.fade * 1.1, 0, 1)})`, 0, 0, 1280, 720); ui.globalAlpha = clamp(game.fade * 2, 0, 1); txt(game.card || '', 640, 372, 64, GOLD, 'center', 800); ui.globalAlpha = 1; }
+  if (Controls.open) Controls.draw(); else if (game.state === 'title') drawTitle(t); else { if (game.state === 'play' && !game.map) drawHUD(dt); if (game.map) drawMapScreen(); else if (game.state === 'pause') drawPause(); else if (game.state === 'end') drawEnd(); } if (game.fade > 0) { game.fade -= dt; R(`rgba(4,5,7,${clamp(game.fade * 1.1, 0, 1)})`, 0, 0, 1280, 720); ui.globalAlpha = clamp(game.fade * 2, 0, 1); txt(game.card || '', 640, 372, 64, GOLD, 'center', 800); ui.globalAlpha = 1; }
 }
 let last = 0, slow = .016;
 function tick(dt) { // one displayed frame
-  Input.poll(); if (game.state === 'title') { game.t += dt; const p = game.p; p.ground = true; heroPose(p, dt); FX.update(dt); updateMenu(); } else if (game.state === 'pause' || game.state === 'end') { if (Input.tap('pause') && game.state === 'pause') game.state = 'play'; else updateMenu(); }
-  else if (game.map) { if (Input.tap('map') || Input.tap('pause')) game.map = false; } else if (Input.tap('pause')) { game.state = 'pause'; Menu.i = 0; Input.mouse.down = false; } else if (Input.tap('map')) game.map = true;
+  Input.poll(); if (Controls.open) { Controls.update(dt); if (game.state === 'title') { game.t += dt; heroPose(game.p, dt); } } else if (game.state === 'title') { game.t += dt; const p = game.p; p.ground = true; heroPose(p, dt); FX.update(dt); updateMenu(); } else if (game.state === 'pause' || game.state === 'end') { if ((Input.tap('pause') || Input.tap('back')) && game.state === 'pause') game.state = 'play'; else updateMenu(); }
+  else if (game.map) { if (Input.tap('map') || Input.tap('pause') || Input.tap('back')) game.map = false; } else if (Input.tap('pause')) { game.state = 'pause'; Menu.i = 0; } else if (Input.tap('map')) game.map = true;
   else if (game.stop > 0) game.stop -= dt; else { step(dt); updateCam(dt); }
   Music.update(dt, game.state === 'pause' || document.hidden ? .15 : game.radio.length ? .55 : 1); render(dt);
 }
@@ -82,16 +82,35 @@ function frame(ms) { requestAnimationFrame(frame); if (document.hidden) { last =
 
 // ---------------------------------------------------------------- events
 const toView = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
-canvas.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; [Input.mouse.x, Input.mouse.y] = toView(e); Input.mouse.seen = true; Input.device = 'keys'; if (game.state !== 'play') { const i = menuHit(Input.mouse.x, Input.mouse.y); if (i >= 0) Menu.i = i; } });
-canvas.addEventListener('pointerdown', e => { canvas.focus(); Snd.init(); Music.init(); const [x, y] = toView(e); if (game.map) { game.map = false; return; } if (game.state !== 'play') { const i = menuHit(x, y); if (i >= 0) { Menu.i = i; Snd.play('ready', .6); menuItems()[i][1](); } return; } if (e.pointerType === 'touch') return; Input.mouse.x = x; Input.mouse.y = y; Input.mouse.seen = true; Input.device = 'keys'; if (e.button === 0) { Input.mouse.down = true; Input.press('fire'); } if (e.button === 2) Input.press('grenade'); });
-addEventListener('pointerup', e => { if (e.pointerType !== 'touch') Input.mouse.down = false; }); canvas.addEventListener('contextmenu', e => e.preventDefault()); canvas.addEventListener('wheel', e => { e.preventDefault(); if (game.state === 'play') Input.press('swap'); }, { passive: false });
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; Snd.init(); Music.init(); const k = e.key.toLowerCase(); if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'enter'].includes(k)) e.preventDefault(); if (!e.repeat) for (const a in KEYMAP) if (KEYMAP[a].includes(k)) Input.press(a); Input.keys.add(k); Input.device = 'keys'; }); // queued so a tap shorter than one frame still counts
- addEventListener('keyup', e => Input.keys.delete(e.key.toLowerCase())); addEventListener('blur', () => { Input.clear(); if (game.state === 'play') game.state = 'pause'; });
+const wake = () => { Snd.init(); Music.init(); };
+let lastMouse = [0, 0];
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return; if (Math.hypot(e.clientX - lastMouse[0], e.clientY - lastMouse[1]) < 3) return; lastMouse = [e.clientX, e.clientY]; // ignore desk jitter while playing on a controller
+  [Input.mouse.x, Input.mouse.y] = toView(e); Input.mouse.seen = true; Input.setDevice('keys');
+  if (Controls.open) { const i = Controls.at(Input.mouse.x * 2, Input.mouse.y * 2); if (i && !Controls.capture) Controls.cur = i.id; } else if (game.state !== 'play') { const i = menuHit(Input.mouse.x, Input.mouse.y); if (i >= 0) Menu.i = i; }
+});
+let touchAt = -1e9; // presses: touch arrives as pointer events, the mouse as mouse events, because only those report a second button while one is held
+function pressAt(e, touch) {
+  canvas.focus(); wake(); const [x, y] = toView(e), tok = 'Mouse' + (e.button || 0); Input.setDevice(touch ? 'touch' : 'keys');
+  if (Controls.open) { if (Controls.capture) { if (touch) Controls.capture = null; else if (Controls.capture.d === 'kb') Controls.take(tok); return; } const i = Controls.at(x * 2, y * 2); if (i) { Controls.cur = i.id; Snd.play('key'); i.act(); } return; }
+  if (game.map) { game.map = false; return; } if (game.state !== 'play') { const i = menuHit(x, y); if (i >= 0) { Menu.i = i; Snd.play('ready', .6); menuItems()[i][1](); } return; } if (touch) return;
+  Input.mouse.x = x; Input.mouse.y = y; Input.mouse.seen = true; Input.keys.add(tok); Input.fresh.add(tok);
+}
+canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { e.preventDefault(); touchAt = performance.now(); pressAt(e, true); } });
+canvas.addEventListener('mousedown', e => { e.preventDefault(); if (performance.now() - touchAt > 900) pressAt(e, false); });
+addEventListener('mouseup', e => Input.keys.delete('Mouse' + e.button));
+canvas.addEventListener('contextmenu', e => e.preventDefault()); canvas.addEventListener('auxclick', e => e.preventDefault());
+let wheelAt = 0; canvas.addEventListener('wheel', e => { e.preventDefault(); const tok = e.deltaY < 0 ? 'WheelUp' : 'WheelDown'; if (Controls.capture) { if (Controls.capture.d === 'kb') Controls.take(tok); return; } if (game.state === 'play' && performance.now() - wheelAt > 140) { wheelAt = performance.now(); Input.fresh.add(tok); } }, { passive: false }); // one notch, one switch, even on a trackpad
+addEventListener('keydown', e => {
+  const code = e.code || e.key; if (Controls.capture) { e.preventDefault(); if (!e.repeat) Controls.key(code, e); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); if (!e.repeat && e.key.length === 1 && !e.shiftKey) layout[code] = e.key.toUpperCase();
+  if (/^(Space|Arrow|Tab|Enter|Backspace|Slash|Quote|Numpad)/.test(code)) e.preventDefault(); if (!e.repeat) { Input.fresh.add(code); Input.keys.add(code); } Input.setDevice('keys'); // presses are queued, so a tap shorter than one frame still counts
+});
+addEventListener('keyup', e => Input.keys.delete(e.code || e.key)); addEventListener('blur', () => { Input.clear(); if (game.state === 'play') { game.state = 'pause'; Menu.i = 0; } });
 
 (function touchControls() {
-  if (!(navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches)) return; const root = document.getElementById('touch'); root.hidden = false; Input.device = 'touch';
-  const stick = (id, fn) => { const el = document.getElementById(id), knob = el.firstElementChild; let pid = null; const mv = e => { const r = el.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } knob.style.transform = `translate(${x * 60}%,${y * 60}%)`; fn(x, y, true); }; el.addEventListener('pointerdown', e => { Snd.init(); Music.init(); Input.device = 'touch'; pid = e.pointerId; el.setPointerCapture(pid); mv(e); }); el.addEventListener('pointermove', e => { if (e.pointerId === pid) mv(e); }); const up = e => { if (e.pointerId !== pid) return; pid = null; knob.style.transform = ''; fn(0, 0, false); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); };
+  if (!(navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches)) return; const root = document.getElementById('touch'); root.hidden = false; Input.setDevice('touch'); applyTouch();
+  const stick = (id, fn) => { const el = document.getElementById(id), knob = el.firstElementChild; let pid = null; const mv = e => { const r = el.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } knob.style.transform = `translate(${x * 60}%,${y * 60}%)`; fn(x, y, true); }; el.addEventListener('pointerdown', e => { wake(); Input.setDevice('touch'); pid = e.pointerId; el.setPointerCapture(pid); mv(e); }); el.addEventListener('pointermove', e => { if (e.pointerId === pid) mv(e); }); const up = e => { if (e.pointerId !== pid) return; pid = null; knob.style.transform = ''; fn(0, 0, false); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); };
   stick('move', (x, y) => Object.assign(Input.touch, { left: x < -.35, right: x > .35, up: y < -.6, down: y > .6 })); stick('aim', (x, y, on) => { const d = Math.hypot(x, y); Input.touchAim = on && d > .2 ? { a: Math.atan2(y, x), fire: d > .55 } : null; });
-  root.querySelectorAll('button[data-a]').forEach(b => { const a = b.dataset.a; b.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); Music.init(); Input.device = 'touch'; Input.touch[a] = true; Input.press(a); }); for (const v of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(v, () => Input.touch[a] = false); }); setInterval(() => root.classList.toggle('play', game.state === 'play' && !game.map), 150);
+  root.querySelectorAll('button[data-a]').forEach(b => { const a = b.dataset.a; b.addEventListener('pointerdown', e => { e.preventDefault(); wake(); Input.setDevice('touch'); Input.touch[a] = true; Input.press(a); }); for (const v of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(v, () => Input.touch[a] = false); }); setInterval(() => root.classList.toggle('play', game.state === 'play' && !game.map && Input.device === 'touch'), 150);
 })();
 titleScene(); requestAnimationFrame(frame);
