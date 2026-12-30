@@ -4,20 +4,30 @@
 <meta charset="utf-8">
 <title>Helldivers: Behind Enemy Lines</title>
 <meta name="claude:search" content="A side-scrolling pixel action game played in the browser with keyboard and mouse, gamepad or touch. The player is a lone armoured soldier fighting robots through a night-time colony, a secret blacksite and flooded tunnels, calling in orbital strikes to reach trapped survivors. A three-act, unofficial Helldivers fan game, Behind Enemy Lines.">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Behind Enemy Lines">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#07090b;overflow:hidden;overscroll-behavior:none}
+:root{color-scheme:dark;--l:max(22px,calc(env(safe-area-inset-left) + 6px));--e:max(22px,calc(env(safe-area-inset-right) + 6px));--b:max(22px,calc(env(safe-area-inset-bottom) + 10px));--t:max(66px,calc(env(safe-area-inset-top) + 40px))}
+*{box-sizing:border-box;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+html,body{margin:0;height:100%;position:fixed;inset:0;width:100%;background:#07090b;overflow:hidden;overscroll-behavior:none}
 #stage{position:fixed;inset:0;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:min(100vw,177.778vh);width:min(100dvw,177.778dvh);aspect-ratio:16/9;outline:none;cursor:none;touch-action:none}
 #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #touch[hidden]{display:none}#touch{position:fixed;inset:0;pointer-events:none;opacity:0;font:700 13px system-ui,sans-serif}#touch.play{opacity:var(--o,.9)}#touch.play>*{pointer-events:auto}
-.stick{position:absolute;bottom:22px;width:132px;height:132px;border-radius:50%;background:#0b0f1266;border:2px solid #eef0ea40;display:grid;place-items:center;touch-action:none}.stick i{width:52px;height:52px;border-radius:50%;background:#eef0ea70}
-#touch>*{zoom:var(--s,1)}#move{left:22px}#aim{right:22px;border-color:#f2c23a80}#aim i{background:#f2c23a90}
+.stick{position:absolute;bottom:var(--b);width:132px;height:132px;border-radius:50%;background:#0b0f1266;border:2px solid #eef0ea40;display:grid;place-items:center;touch-action:none}.stick i{width:52px;height:52px;border-radius:50%;background:#eef0ea70}
+#touch>*{zoom:var(--s,1)}#move{left:var(--l)}#aim{right:var(--e);border-color:#f2c23a80}#aim i{background:#f2c23a90}
 .row{position:absolute;display:flex;gap:8px}#touch button{min-width:52px;height:48px;border-radius:24px;border:2px solid #eef0ea50;background:#0b0f1299;color:#eef0ea;font:inherit;touch-action:none}
-#r1{right:22px;bottom:194px}#r2{right:166px;bottom:22px;flex-direction:column}#r3{left:22px;bottom:166px}#r4{left:22px;top:66px}#touch #r4 button{height:40px}
-#touch.flip #move,#touch.flip #r3,#touch.flip #r4{left:auto;right:22px}#touch.flip #aim,#touch.flip #r1{right:auto;left:22px}#touch.flip #r2{right:auto;left:166px}
-@media(orientation:portrait){#touch::before{content:"Turn your device sideways to play";position:absolute;top:12%;width:100%;text-align:center;color:#eef0ea;font-size:18px}}
+#r1{right:var(--e);bottom:calc(var(--b) + 172px)}#r2{right:calc(var(--e) + 144px);bottom:var(--b);flex-direction:column}#r3{left:var(--l);bottom:calc(var(--b) + 144px)}#r4{left:var(--l);top:var(--t)}#touch button.on{background:#f2c23a;color:#0b0f12}#touch #r4 button{height:40px}
+#touch.flip #move,#touch.flip #r3,#touch.flip #r4{left:auto;right:var(--e)}#touch.flip #aim,#touch.flip #r1{right:auto;left:var(--l)}#touch.flip #r2{right:auto;left:calc(var(--l) + 144px)}
+@media(orientation:portrait) and (pointer:coarse){#stage{place-items:start center;padding-top:24vh}#stage::before{content:"Turn your device sideways to play";position:absolute;top:14vh;width:100%;text-align:center;color:#f2c23a;font:700 21px system-ui,sans-serif}}
 </style>
 </head>
 <body>
@@ -30,6 +40,6 @@ canvas{display:block;width:min(100vw,177.778vh);width:min(100dvw,177.778dvh);asp
   <div class="row" id="r4"><button data-a="pause">II</button><button data-a="map">MAP</button></div>
 </div>
 <div id="status" role="status" aria-live="polite"></div>
-<script src="js/core.js"></script><script src="js/bindings.js"></script><script src="js/world.js"></script><script src="js/rig.js"></script><script src="js/scenery.js"></script><script src="js/player.js"></script><script src="js/combat.js"></script><script src="js/enemies.js"></script><script src="js/act1.js"></script><script src="js/bosses.js"></script><script src="js/act2.js"></script><script src="js/act3.js"></script><script src="js/ui.js"></script><script src="js/portraits.js"></script><script src="js/main.js"></script>
+<script src="js/core.js"></script><script src="js/bindings.js"></script><script src="js/world.js"></script><script src="js/rig.js"></script><script src="js/scenery.js"></script><script src="js/player.js"></script><script src="js/combat.js"></script><script src="js/enemies.js"></script><script src="js/act1.js"></script><script src="js/bosses.js"></script><script src="js/act2.js"></script><script src="js/act3.js"></script><script src="js/ui.js"></script><script src="js/portraits.js"></script><script src="js/mobile.js"></script><script src="js/main.js"></script>
 </body>
 </html>

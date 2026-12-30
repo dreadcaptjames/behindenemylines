@@ -85,18 +85,18 @@ const toView = e => { const r = canvas.getBoundingClientRect(); return [(e.clien
 const wake = () => { Snd.init(); Music.init(); };
 let lastMouse = [0, 0];
 canvas.addEventListener('pointermove', e => {
-  if (e.pointerType === 'touch') return; if (Math.hypot(e.clientX - lastMouse[0], e.clientY - lastMouse[1]) < 3) return; lastMouse = [e.clientX, e.clientY]; // ignore desk jitter while playing on a controller
+  if (e.pointerType !== 'mouse') return; if (Math.hypot(e.clientX - lastMouse[0], e.clientY - lastMouse[1]) < 3) return; lastMouse = [e.clientX, e.clientY]; // ignore desk jitter while playing on a controller
   [Input.mouse.x, Input.mouse.y] = toView(e); Input.mouse.seen = true; Input.setDevice('keys');
   if (Controls.open) { const i = Controls.at(Input.mouse.x * 2, Input.mouse.y * 2); if (i && !Controls.capture) Controls.cur = i.id; } else if (game.state !== 'play') { const i = menuHit(Input.mouse.x, Input.mouse.y); if (i >= 0) Menu.i = i; }
 });
 let touchAt = -1e9; // presses: touch arrives as pointer events, the mouse as mouse events, because only those report a second button while one is held
 function pressAt(e, touch) {
-  canvas.focus(); wake(); const [x, y] = toView(e), tok = 'Mouse' + (e.button || 0); Input.setDevice(touch ? 'touch' : 'keys');
+  canvas.focus({ preventScroll: true }); wake(); const [x, y] = toView(e), tok = 'Mouse' + (e.button || 0); Input.setDevice(touch ? 'touch' : 'keys');
   if (Controls.open) { if (Controls.capture) { if (touch) Controls.capture = null; else if (Controls.capture.d === 'kb') Controls.take(tok); return; } const i = Controls.at(x * 2, y * 2); if (i) { Controls.cur = i.id; Snd.play('key'); i.act(); } return; }
   if (game.map) { game.map = false; return; } if (game.state !== 'play') { const i = menuHit(x, y); if (i >= 0) { Menu.i = i; Snd.play('ready', .6); menuItems()[i][1](); } return; } if (touch) return;
   Input.mouse.x = x; Input.mouse.y = y; Input.mouse.seen = true; Input.keys.add(tok); Input.fresh.add(tok);
 }
-canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { e.preventDefault(); touchAt = performance.now(); pressAt(e, true); } });
+canvas.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { e.preventDefault(); touchAt = performance.now(); pressAt(e, true); } });
 canvas.addEventListener('mousedown', e => { e.preventDefault(); if (performance.now() - touchAt > 900) pressAt(e, false); });
 addEventListener('mouseup', e => Input.keys.delete('Mouse' + e.button));
 canvas.addEventListener('contextmenu', e => e.preventDefault()); canvas.addEventListener('auxclick', e => e.preventDefault());
@@ -105,12 +105,12 @@ addEventListener('keydown', e => {
   const code = e.code || e.key; if (Controls.capture) { e.preventDefault(); if (!e.repeat) Controls.key(code, e); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); if (!e.repeat && e.key.length === 1 && !e.shiftKey) layout[code] = e.key.toUpperCase();
   if (/^(Space|Arrow|Tab|Enter|Backspace|Slash|Quote|Numpad)/.test(code)) e.preventDefault(); if (!e.repeat) { Input.fresh.add(code); Input.keys.add(code); } Input.setDevice('keys'); // presses are queued, so a tap shorter than one frame still counts
 });
-addEventListener('keyup', e => Input.keys.delete(e.code || e.key)); addEventListener('blur', () => { Input.clear(); if (game.state === 'play') { game.state = 'pause'; Menu.i = 0; } });
+addEventListener('keyup', e => Input.keys.delete(e.code || e.key)); addEventListener('blur', () => Mobile.pause());
 
 (function touchControls() {
-  if (!(navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches)) return; const root = document.getElementById('touch'); root.hidden = false; Input.setDevice('touch'); applyTouch();
-  const stick = (id, fn) => { const el = document.getElementById(id), knob = el.firstElementChild; let pid = null; const mv = e => { const r = el.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } knob.style.transform = `translate(${x * 60}%,${y * 60}%)`; fn(x, y, true); }; el.addEventListener('pointerdown', e => { wake(); Input.setDevice('touch'); pid = e.pointerId; el.setPointerCapture(pid); mv(e); }); el.addEventListener('pointermove', e => { if (e.pointerId === pid) mv(e); }); const up = e => { if (e.pointerId !== pid) return; pid = null; knob.style.transform = ''; fn(0, 0, false); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); };
+  Mobile.init(); if (!Mobile.touch) return; const root = document.getElementById('touch'); root.hidden = false; Input.setDevice('touch'); applyTouch();
+  const stick = (id, fn) => { const el = document.getElementById(id), knob = el.firstElementChild; let pid = null; const mv = e => { const r = el.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } knob.style.transform = `translate(${x * 60}%,${y * 60}%)`; fn(x, y, true); }; el.addEventListener('pointerdown', e => { wake(); Input.setDevice('touch'); pid = e.pointerId; el.setPointerCapture(pid); mv(e); }); el.addEventListener('pointermove', e => { if (e.pointerId === pid) mv(e); }); const up = e => { if (e.pointerId !== pid) return; pid = null; knob.style.transform = ''; fn(0, 0, false); }; Input.resets.push(() => { pid = null; knob.style.transform = ''; }); el.addEventListener('lostpointercapture', up); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); };
   stick('move', (x, y) => Object.assign(Input.touch, { left: x < -.35, right: x > .35, up: y < -.6, down: y > .6 })); stick('aim', (x, y, on) => { const d = Math.hypot(x, y); Input.touchAim = on && d > .2 ? { a: Math.atan2(y, x), fire: d > .55 } : null; });
-  root.querySelectorAll('button[data-a]').forEach(b => { const a = b.dataset.a; b.addEventListener('pointerdown', e => { e.preventDefault(); wake(); Input.setDevice('touch'); Input.touch[a] = true; Input.press(a); }); for (const v of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(v, () => Input.touch[a] = false); }); setInterval(() => root.classList.toggle('play', game.state === 'play' && !game.map && Input.device === 'touch'), 150);
+  root.querySelectorAll('button[data-a]').forEach(b => { const a = b.dataset.a; b.addEventListener('pointerdown', e => { e.preventDefault(); wake(); Input.setDevice('touch'); Input.touch[a] = true; Input.press(a); b.classList.add('on'); }); Input.resets.push(() => b.classList.remove('on')); for (const v of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) b.addEventListener(v, () => { Input.touch[a] = false; b.classList.remove('on'); }); }); setInterval(() => root.classList.toggle('play', game.state === 'play' && !game.map && Input.device === 'touch'), 150);
 })();
 titleScene(); requestAnimationFrame(frame);

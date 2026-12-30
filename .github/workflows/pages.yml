@@ -37,7 +37,7 @@ jobs:
             fi
           done
           mkdir -p _site/play _site/audio _site/browser-demo
-          cp -a game/overhaul/index.html game/overhaul/js _site/play/
+          cp -a game/overhaul/{index.html,manifest.webmanifest,icon.png,js} _site/play/
           cp game/audio/{liberty_day_anthem,cup_of_liber_tea_combat,by_order_of_high_command_boss}.mp3 _site/audio/
           # The site root and the original game's address both lead to the current game.
           redirect() {

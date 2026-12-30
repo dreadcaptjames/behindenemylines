@@ -22,7 +22,7 @@ const settings = Object.assign({ music: .6, sfx: .8, shake: true, lowFx: false, 
 const Snd = {
   ctx: null, out: null, buf: null, last: {},
   init() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.gain.value = settings.sfx;
@@ -93,14 +93,14 @@ const SOUNDS = {
 const Music = {
   tracks: {}, cue: 'title', started: false,
   init() {
-    if (this.started) return; this.started = true;
+    if (this.started) { for (const k in this.tracks) if (this.tracks[k].a.paused) this.tracks[k].a.play().catch(() => {}); return; } this.started = true; // a refused start is retried on the next press
     const base = document.documentElement.dataset.audio || '../audio/';
     const files = { title: 'liberty_day_anthem.mp3', main: 'cup_of_liber_tea_combat.mp3', boss: 'by_order_of_high_command_boss.mp3' };
     for (const k in files) {
       const a = new Audio(base + files[k]); a.loop = true; a.preload = 'auto';
       const tr = this.tracks[k] = { a, level: 0, gain: null };
       if (Snd.ctx) try { const src = Snd.ctx.createMediaElementSource(a); tr.gain = Snd.ctx.createGain(); tr.gain.gain.value = 0; src.connect(tr.gain); tr.gain.connect(Snd.ctx.destination); } catch (e) { tr.gain = null; }
-      a.volume = tr.gain ? 1 : 0; a.play().catch(() => { this.started = false; });
+      a.volume = tr.gain ? 1 : 0; a.play().catch(() => {});
     }
   },
   update(dt, duck) {

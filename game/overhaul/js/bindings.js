@@ -90,7 +90,7 @@ const Input = {
     const names = new Set([...Object.keys(set), ...Object.keys(this.held)]); for (const a of names) { const l = set[a] || [], live = t => (this.keys.has(t) || this.padDown.has(t)) && !this.mute.has(t); const now = l.some(live) || !!this.touch[a] || (a === 'fire' && !!this.touchAim?.fire); this.tapped[a] = l.some(t => (this.fresh.has(t) || this.padFresh.has(t)) && !(this.mute.has(t) && !this.fresh.has(t))) || this.queue.has(a) || (a === 'fire' && now && !this.held[a] && !!this.touchAim?.fire); this.held[a] = now; }
     for (const a of this.queue) this.tapped[a] = true; this.queue.clear(); this.fresh.clear();
   },
-  clear() { this.keys.clear(); this.fresh.clear(); this.queue.clear(); this.touch = {}; this.touchAim = null; },
+  resets: [], clear() { this.keys.clear(); this.fresh.clear(); this.queue.clear(); this.resets.forEach(f => f()); this.touch = {}; this.touchAim = null; },
   rumble(strong, weak, ms) { if (!settings.rumble || this.device !== 'pad') return; try { this.padObj?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {}); } catch (e) { /* not supported */ } }
 };
 // Gentle help for sticks and keys: bends aim toward a visible enemy that is already nearly lined up.

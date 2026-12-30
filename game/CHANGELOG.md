@@ -1,3 +1,12 @@
+# v2.0.2
+
+- Phones and tablets: double-tap zoom, pinch zoom, long-press menus, text selection and pull-to-refresh no longer interrupt play.
+- The game pauses and saves on calls, app switches, rotation and the back button, and no control stays held down.
+- Controls keep clear of the notch and home bar, the screen stays awake, and the game can run full screen or from the home screen.
+- Fixed sound failing to start on iPhone and iPad.
+
+---
+
 # v2.0.1
 
 - New animated radio portraits for every speaker, including the Overseer, the facility loudspeaker and recovered records.
