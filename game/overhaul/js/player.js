@@ -1,0 +1,138 @@
+'use strict';
+// Player: weighty movement, dive-to-prone, magazines and stims.
+const GUNS = {
+  liberator: { name: 'AR-23 LIBERATOR', mag: 30, mags: 7, rate: .094, dmg: 21, pen: 1, spread: .022, kick: .55, reload: 1.35, snd: 'rifle', pellets: 1, speed: 900, auto: true, poise: .34 },
+  breaker: { name: 'SG-225 BREAKER', mag: 13, mags: 6, rate: .2, dmg: 13, pen: 1, spread: .1, kick: 1.1, reload: 1.6, snd: 'shotgun', pellets: 8, speed: 820, auto: true, poise: .3, life: .3 },
+  eat: { name: 'EAT-17 ANTI-TANK', mag: 1, mags: 0, rate: 1, dmg: 520, pen: 4, spread: 0, kick: 2.6, reload: 0, snd: 'launcher', pellets: 1, speed: 620, rocket: true, poise: 9 }
+};
+const MOVE = { run: 152, aim: 104, crouch: 66, prone: 34, accel: 1150, brake: 1500, air: 720, jump: 338, grav: 930, jet: 330 };
+function newPlayer(x, y) {
+  return { x, y, vx: 0, vy: 0, w: 14, h: 42, face: 1, ground: false, step: 0, aim: 0, hp: 100, max: 100, stam: 100, stims: 2, nades: 3, jet: false, jetUsed: false,
+    guns: ['liberator'], cur: 0, ammo: { liberator: 30, breaker: 13, eat: 1 }, mags: { liberator: 6, breaker: 4, eat: 0 }, held: 'liberator', cd: 0, reload: 0, reloadMax: 1, bloom: 0, recoil: 0,
+    stance: 0, dive: 0, inv: 0, coyote: 0, buffer: 0, drop: 0, ladder: false, climbPhase: 0, stimT: 0, healT: 0, phase: 0, flash: 0, land: 0, hurtT: 0, dead: 0, holster: 0, ball: null,
+    pose: { hx: 0, hy: -20, lean: .06, ff: [5, 0, 0], fb: [-5, 0, 0], climb: 0 } };
+}
+const stanceH = p => p.dive > 0 || p.stance === 2 ? 15 : p.stance === 1 ? 29 : 42;
+function setStance(p, s) {
+  const h = s === 2 ? 15 : s === 1 ? 29 : 42; if (h > p.h && !game.world.boxFree(p.x, p.y - .1, p.w, h)) return false;
+  p.stance = s; p.h = h; return true;
+}
+const curGun = p => GUNS[p.guns[p.cur]];
+
+function updatePlayer(p, dt) {
+  const w = game.world, I = Input, strat = game.strat.open;
+  for (const k of ['cd', 'inv', 'coyote', 'buffer', 'drop', 'flash', 'land', 'hurtT']) p[k] = Math.max(0, p[k] - dt);
+  p.recoil = damp(p.recoil, 0, 13, dt); p.bloom = damp(p.bloom, 0, 5, dt);
+  if (p.dead > 0) { p.vx = damp(p.vx, 0, 3, dt); p.vy = Math.min(700, p.vy + MOVE.grav * dt); w.move(p, dt, { noStep: true }); p.stance = 2; p.h = 15; heroPose(p, dt); return; }
+  // --- aiming
+  const mz = heroSolve(p).sh, ox = p.x + mz[0] * p.face, oy = p.y + mz[1];
+  if (I.device === 'pad' && I.padAim !== null) p.aim = I.padAim;
+  else if (I.device === 'touch' && I.touchAim) p.aim = I.touchAim.a;
+  else if (I.device === 'keys' && I.mouse.seen) p.aim = Math.atan2(I.mouse.y + cam.y - oy, I.mouse.x + cam.x - ox);
+  else p.aim = damp(p.aim, p.face > 0 ? 0 : Math.PI, 14, dt);
+  const freeAim = (I.device === 'pad' && I.padAim !== null) || (I.device === 'touch' && I.touchAim) || (I.device === 'keys' && I.mouse.seen);
+  const mv = strat ? 0 : (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
+  if (p.dive <= 0 && !p.ladder) { if (freeAim) p.face = Math.cos(p.aim) < 0 ? -1 : 1; else if (mv) { if (mv !== p.face) p.aim = mv > 0 ? 0 : Math.PI; p.face = mv; } }
+  else if (p.dive > 0) { p.face = p.diveDir; if (Math.cos(p.aim) * p.face < 0) p.aim = p.face > 0 ? 0 : Math.PI; }
+  if (p.stance === 2 && p.dive <= 0 && p.ground) { const l = Math.atan2(Math.sin(p.aim), Math.abs(Math.cos(p.aim))), c = clamp(l, -.85, .2); p.aim = p.face > 0 ? c : Math.PI - c; }
+  const firing = (I.down('fire') || I.tap('fire')) && !strat;
+  // --- ladder
+  const tx = Math.floor(p.x / T), onL = w.get(tx, Math.floor((p.y - 8) / T)) === LADDER, underL = w.get(tx, Math.floor((p.y + 2) / T)) === LADDER;
+  if (!strat && !p.ladder && p.dive <= 0 && ((I.down('up') && onL) || (I.down('down') && underL && p.ground))) { p.ladder = true; setStance(p, 0); p.vx = 0; if (!onL) p.y += 4; }
+  if (p.ladder) {
+    p.x = damp(p.x, tx * T + 8, 20, dt); const c = strat ? 0 : (I.down('down') ? 1 : 0) - (I.down('up') ? 1 : 0); const ny = p.y + c * 104 * dt;
+    if (c > 0 && w.solidPx(p.x, ny)) { p.ladder = false; p.y = Math.floor(ny / T) * T; } else p.y = ny;
+    p.climbPhase += Math.abs(c) * dt * 11; p.vx = 0; p.vy = 0; p.ground = false; p.jetUsed = false; if (c && Math.floor(p.climbPhase / Math.PI) !== Math.floor((p.climbPhase - dt * 11) / Math.PI)) Snd.play('step', .8);
+    if (w.get(tx, Math.floor((p.y - 6) / T)) !== LADDER && c < 0) { p.ladder = false; p.y = Math.ceil((p.y - 6) / T) * T; p.ground = true; }
+    if (!onL && !underL) p.ladder = false;
+    if (I.tap('jump')) { p.ladder = false; p.vy = mv ? -230 : 0; p.vx = mv * 150; p.coyote = 0; Snd.play('jump'); }
+    heroPose(p, dt); return;
+  }
+  // --- dive: brief protection at launch, then you land prone
+  if (I.tap('dive') && !strat && p.dive <= 0 && p.stam >= 30 && p.stimT <= 0) {
+    p.stam -= 30; p.diveDir = mv || p.face; p.face = p.diveDir; p.dive = .62; p.inv = Math.max(p.inv, .3); p.vx = p.diveDir * 290; p.vy = p.ground ? -178 : Math.min(p.vy, -70); p.ground = false; p.stance = 2; p.h = 15; p.y -= 8; if (!w.boxFree(p.x, p.y, p.w, p.h)) p.y += 8;
+    p.reload = 0; Snd.play('dive'); FX.dust(p.x, p.y + 6, 9, -p.diveDir);
+  }
+  if (p.dive > 0) {
+    p.dive -= dt; p.vx = damp(p.vx, p.ground ? 0 : p.diveDir * 250, p.ground ? 7 : 2, dt); if (p.ground && p.dive < .4) { if (p.dive > .1) FX.dust(p.x, p.y, 7, -p.diveDir); p.dive = Math.min(p.dive, .1); }
+    if (p.dive <= 0) { p.proneT = .12; }
+  } else {
+    // --- stance
+    if (p.ground && !strat) {
+      if (I.tap('prone')) setStance(p, p.stance === 2 ? 0 : 2);
+      else if (I.down('down') && !I.down('jump')) { if (p.stance === 0) setStance(p, 1); }
+      else if (p.stance === 1) setStance(p, 0);
+      else if (p.stance === 2 && (I.tap('up') || (p.proneT !== undefined && (p.proneT -= dt) < 0 && mv && I.down(mv > 0 ? 'right' : 'left')))) { if (setStance(p, 0) || setStance(p, 1)) p.proneT = undefined; }
+    } else if (!p.ground && p.stance && p.dive <= 0) setStance(p, 0);
+    const slow = p.stimT > 0 || p.reload > 0, back = mv && mv !== p.face, max = p.stance === 2 ? MOVE.prone : p.stance === 1 ? MOVE.crouch : firing || back || slow ? MOVE.aim : MOVE.run;
+    const acc = p.ground ? (mv && Math.sign(p.vx) !== -mv ? MOVE.accel : MOVE.brake) : MOVE.air, target = mv * max;
+    p.vx += clamp(target - p.vx, -acc * dt, acc * dt);
+    // --- jump: buffered, forgiving at ledges, height follows how long you hold
+    if (I.tap('jump') && !strat) p.buffer = .12; if (p.ground) { p.coyote = .1; p.jetUsed = false; }
+    if (p.buffer > 0) {
+      if (I.down('down') && p.ground && w.standable(tx, Math.floor((p.y + 2) / T))) { p.drop = .2; p.buffer = 0; p.ground = false; p.y += 2; }
+      else if (p.coyote > 0 && (p.stance < 2 || setStance(p, 0))) { setStance(p, 0); p.vy = -MOVE.jump; p.buffer = p.coyote = 0; p.jumpHeld = true; p.ground = false; Snd.play('jump'); FX.dust(p.x, p.y, 5, 0); }
+      else if (p.jet && !p.jetUsed) { p.vy = -MOVE.jet; p.jetUsed = true; p.buffer = 0; p.jetT = .32; p.jumpHeld = false; Snd.play('jet'); cam.shake = Math.max(cam.shake, 2); }
+    }
+    if (p.jumpHeld && !I.down('jump') && p.vy < -120) { p.vy = -120; p.jumpHeld = false; } if (p.vy > 0) p.jumpHeld = false;
+    p.stam = Math.min(100, p.stam + (p.stance ? 34 : 24) * dt);
+  }
+  if (p.jetT > 0) { p.jetT -= dt; FX.jet(p.x - p.face * 9, p.y - 18); Light.add(p.x, p.y - 8, 90, '255,190,90', .9); }
+  p.vy = Math.min(620, p.vy + MOVE.grav * dt * (p.vy > 0 ? 1.12 : 1)); const px = p.x, pg = p.ground; w.move(p, dt, { drop: p.drop > 0 });
+  if (p.ground && !pg && p.fall > 130) { p.land = clamp(p.fall / 620, .2, 1); Snd.play('land', p.land); FX.dust(p.x, p.y, Math.round(p.land * 9), 0); cam.shake = Math.max(cam.shake, p.land * 2.4); }
+  const dist = (p.x - px) * p.face; const old = p.phase; p.phase += dist / (p.stance === 2 ? 16 : 44);
+  if (p.ground && p.stance < 2 && Math.floor(p.phase * 2) !== Math.floor(old * 2) && Math.abs(p.vx) > 40) { Snd.play('step'); if (Math.abs(p.vx) > 120) FX.dust(p.x - p.face * 5, p.y, 2, -p.face); }
+  if (p.y > w.h * T + 60) damagePlayer(999, 0);
+  // --- weapons
+  const gun = curGun(p), key = p.guns[p.cur]; p.held = p.ball ? 'ball' : key; p.holster = damp(p.holster, strat || p.dive > .1 ? .55 : 0, 14, dt);
+  if (!strat) {
+    for (const [a, i] of [['w1', 0], ['w2', 1], ['w3', 2]]) if (I.tap(a) && p.guns[i] && i !== p.cur) switchGun(p, i);
+    if (I.tap('swap') && p.guns.length > 1) switchGun(p, (p.cur + 1) % p.guns.length);
+    if (I.tap('stim')) useStim(p);
+    if (I.tap('grenade') && p.stimT <= 0) { if (p.nades > 0) { p.nades--; throwGrenade(p); } else game.toast('NO GRENADES'); }
+    if (I.tap('reload') && !p.ball) startReload(p);
+    if (p.ball) { if (I.tap('fire')) throwBall(p); }
+    else if (firing && p.cd <= 0 && p.reload <= 0 && p.stimT <= 0 && (gun.auto || I.tap('fire'))) {
+      if (p.ammo[key] > 0) fireGun(p, gun, key); else if (!startReload(p)) { p.cd = .25; Snd.play('empty'); }
+    }
+  }
+  if (p.reload > 0) { p.reload -= dt; const r = 1 - p.reload / p.reloadMax; if (r > .2 && !p.magOut) { p.magOut = true; Snd.play('magout'); FX.casing(p.x + p.face * 8, p.y - 26, p.face, 'mag'); } if (p.reload <= 0) { p.ammo[key] = gun.mag; p.mags[key]--; Snd.play('magin'); } }
+  if (p.stimT > 0) { p.stimT -= dt; if (p.stimT <= 0) { p.healT = 1.6; Snd.play('stim'); } }
+  if (p.healT > 0) { p.healT -= dt; p.hp = Math.min(p.max, p.hp + 62 * dt); if (Math.random() < .4) FX.spark(p.x + rand(-8, 8), p.y - rand(40), 0, -30, '#7ff5c8', .5); }
+  heroPose(p, dt);
+}
+function switchGun(p, i) { p.cur = i; p.reload = 0; p.cd = .22; p.holster = 1; Snd.play('magout', .7); }
+function startReload(p) {
+  const k = p.guns[p.cur], g = GUNS[k]; if (p.reload > 0 || p.ammo[k] >= g.mag || !g.reload) return false; if (p.mags[k] <= 0) { game.toast('NO MAGAZINES // FIND AMMO OR CALL A RESUPPLY'); return false; }
+  p.reload = p.reloadMax = g.reload * (p.stance === 2 ? 1.12 : 1); p.magOut = false; return true;
+}
+function useStim(p) { if (p.stimT > 0 || p.healT > 0) return; if (p.hp >= p.max) return game.toast('VITALS ALREADY AT FULL'); if (p.stims <= 0) return game.toast('NO STIMS'); p.stims--; p.stimT = .55; p.reload = 0; }
+function fireGun(p, gun, key) {
+  p.ammo[key]--; p.cd = gun.rate; const m = heroMuzzle(p), steady = p.stance === 2 ? .3 : p.stance === 1 ? .6 : 1, move = Math.abs(p.vx) > 40 ? 1.7 : 1, sp = (gun.spread + p.bloom * .05) * steady * move;
+  const s = heroSolve(p).sh; if (game.world.ray(p.x + s[0] * p.face, p.y + s[1], m.x, m.y)) { m.x = p.x + s[0] * p.face; m.y = p.y + s[1]; }
+  for (let i = 0; i < gun.pellets; i++) { const a = p.aim + (gun.pellets > 1 ? rand(-gun.spread, gun.spread) : rand(-sp, sp)); game.shots.push({ x: m.x, y: m.y, vx: Math.cos(a) * gun.speed, vy: Math.sin(a) * gun.speed, team: 0, dmg: gun.dmg, pen: gun.pen, poise: gun.poise, life: gun.life || .9, rocket: gun.rocket }); }
+  p.bloom = Math.min(1.6, p.bloom + gun.kick * .45 * steady); p.recoil = Math.min(1.5, p.recoil + gun.kick); p.flash = .05; cam.shake = Math.max(cam.shake, gun.kick * 1.5); cam.kick = -p.face * gun.kick * 1.4;
+  if (gun.kick > 1) p.vx -= Math.cos(p.aim) * gun.kick * (p.ground ? 26 : 52); Snd.play(gun.snd); FX.muzzle(m.x, m.y, p.aim, gun.kick); if (!gun.rocket) FX.casing(p.x + p.face * 5, p.y - 30, p.face); alertNear(p.x, p.y, 330);
+  if (key === 'eat') { p.guns.splice(p.cur, 1); p.cur = 0; FX.smoke(p.x - Math.cos(p.aim) * 22, m.y, 12, 40); }
+}
+function damagePlayer(n, from, o = {}) {
+  const p = game.p; if (p.dead > 0 || game.state !== 'play' || game.god || (p.inv > 0 && n < 900)) return false;
+  p.hp -= n * (game.flags.armor ? .75 : 1); p.hurtT = .3; p.inv = .1; cam.shake = Math.max(cam.shake, 3 + n * .1); game.vignette = 1; Snd.play('hurt'); FX.blood(p.x, p.y - p.h * .6, from); if (from) { p.vx += from * Math.min(140, n * 4); }
+  if (n >= 24 && o.knock !== false && p.dive <= 0) p.vy = Math.min(p.vy, -120); p.stimT = 0;
+  if (p.hp <= 0) { p.hp = 0; p.dead = 2.6; p.ball = null; game.strat.open = false; p.ladder = false; p.dive = 0; p.vy = -190; p.vx = (from || -p.face) * 120; game.deaths++; Snd.play('boom', .5); } return true;
+}
+// The pose is a set of targets per state; easing between them is what sells the weight.
+function heroPose(p, dt) {
+  const s = p.pose, t = game.t, sp = Math.abs(p.vx), dir = Math.sign(p.vx) === p.face ? 1 : -1; let hx = 0, hy = -20.5 + Math.sin(t * 2.4) * .35, lean = .07, ff = [6, 0, 0], fb = [-5, 0, 0], k = 17, fk = 20;
+  if (p.dead > 0) { hy = -4; lean = -1.5; ff = [14, -1, 0]; fb = [17, 0, .4]; k = 9; }
+  else if (p.ladder) { const c = Math.sin(p.climbPhase) * 5; hx = -2; hy = -20; lean = .12; ff = [6, -6 - c, 0]; fb = [6, -6 + c, 0]; k = 26; }
+  else if (p.dive > 0 && !p.ground) { const u = clamp((.62 - p.dive) / .5, 0, 1); hy = -10; lean = lerp(1.05, 1.62, u); ff = [-14, -6 + u * 4, 1]; fb = [-19, -11 + u * 7, 1.1]; k = 26; fk = 26; }
+  else if (p.stance === 2) { const c = sp > 5 ? Math.sin(p.phase * Math.PI * 2) * 3 : 0; hx = -4; hy = -5; lean = 1.42 - clamp(-Math.sin(p.aim), 0, .7) * .35; ff = [-20 + c, 0, 1.2]; fb = [-23 - c, 0, 1.2]; k = 15; }
+  else if (!p.ground) { const v = p.vy; if (v < -60) { hy = -21; lean = .2; ff = [8, -11, .2]; fb = [-7, -3, .7]; } else if (v < 120) { hy = -21; lean = .14; ff = [8, -8, .1]; fb = [-5, -6, .5]; } else { hy = -22; lean = .02; ff = [7, -1, -.2]; fb = [-5, 1, .2]; } if (p.jetT > 0) { ff = [3, -4, .5]; fb = [-6, -2, .7]; lean = .26; } }
+  else if (sp > 12) { const r = clamp(sp / MOVE.run, .35, 1), len = 5 + 8.5 * r, a = stepFoot(p.phase, len, 3 + 7.5 * r), b = stepFoot(p.phase + .5, len, 3 + 7.5 * r); ff = a; fb = b; hy = (p.stance === 1 ? -13 : -20) + Math.abs(Math.cos(p.phase * Math.PI * 2)) * 2.1 * r - r; lean = (p.stance === 1 ? .42 : .08) + .2 * r * dir; hx = dir * r; fk = 45; }
+  else if (p.stance === 1) { hy = -12.5; lean = .32; ff = [8, 0, 0]; fb = [-6, 0, .5]; }
+  if (p.land > 0 && p.ground && p.stance < 2) { hy += p.land * 8; lean += p.land * .25; } if (p.hurtT > 0 && p.dead <= 0) lean -= .3 * p.hurtT / .3; lean -= p.recoil * .035; if (p.stimT > 0) lean += .2;
+  s.hx = damp(s.hx, hx, k, dt); s.hy = damp(s.hy, hy, k, dt); s.lean = damp(s.lean, lean, k, dt); s.climb = p.ladder ? 1 : 0;
+  for (let i = 0; i < 3; i++) { s.ff[i] = damp(s.ff[i], ff[i], fk, dt); s.fb[i] = damp(s.fb[i], fb[i], fk, dt); }
+  capeStep(p, dt, game.world.outdoors(p.x, p.y - 20) ? -1.1 - Math.sin(t * .8) * .9 : 0);
+}
