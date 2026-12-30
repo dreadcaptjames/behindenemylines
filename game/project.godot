@@ -1,0 +1,23 @@
+; Engine configuration file.
+; HELLDIVERS — BEHIND ENEMY LINES, v1.0.6.
+config_version=5
+
+[application]
+config/name="HELLDIVERS: BEHIND ENEMY LINES"
+run/main_scene="res://scenes/main.tscn"
+config/description="Unofficial, noncommercial Helldivers-inspired Metroidvania prototype."
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+window/size/viewport_width=480
+window/size/viewport_height=270
+window/size/window_override_width=960
+window/size/window_override_height=540
+window/stretch/mode="viewport"
+window/handheld/orientation=1
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+environment/defaults/default_clear_color=Color(0.04, 0.03, 0.07, 1)

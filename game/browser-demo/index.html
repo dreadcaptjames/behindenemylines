@@ -1,0 +1,1418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Helldivers: Behind Enemy Lines // v1.0.17</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{background:#0a0712;color:#f1e2c6;font-family:system-ui,sans-serif;margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:13px;background-image:radial-gradient(ellipse at center,#261833 0%,#0b0712 74%)}
+header{width:min(94vw,1100px);display:flex;justify-content:space-between;gap:20px;align-items:center;font-size:12px;letter-spacing:.13em;color:#bdb0c4}header strong{color:#ffd241}header span{white-space:nowrap}canvas{display:block;width:min(96vw,calc(92vh*1.7778),1120px);aspect-ratio:16/9;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;border:2px solid #867037;box-shadow:0 0 0 5px #140f1c,0 14px 80px #000a;background:#130e21;outline:none;cursor:crosshair}footer{font-size:12px;text-align:center;max-width:920px;color:#b9a8c0;padding:0 16px 22px;line-height:1.7}kbd{padding:1px 5px;border:1px solid #54415f;border-radius:3px;background:#2b2037;color:#f3d889;font-size:11px}a{color:#ffd241}button{font:inherit;cursor:pointer}#musicToggle{padding:8px 11px;border:1px solid #5b5971;background:#171525;color:#87d9d4;font-size:12px;letter-spacing:.04em}#musicToggle:focus-visible{outline:2px solid #ffd241}#musicLevelLabel{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:10px;color:#d9c39a}#musicVolume{width:82px;accent-color:#ffd241;touch-action:pan-x;cursor:pointer}#musicVolume:focus-visible{outline:2px solid #ffd241}@media(max-width:800px){#musicVolume{width:68px}#musicLevelLabel{font-size:9px}}#controlsToggle{padding:8px 12px;border:1px solid #a88239;background:#21192b;color:#ffe27e;font-size:12px;letter-spacing:.06em}#controlsToggle:hover,#controlsToggle:focus-visible{background:#45314b}#shell{position:relative;width:min(96vw,calc(92vh*1.7778),1120px)}#shell canvas{width:100%}#controlsPanel{position:absolute;inset:4% 10% auto;max-height:92%;z-index:10;background:#130f22;border:2px solid #d8b548;box-shadow:0 12px 50px #000d;padding:clamp(10px,2.5vw,25px);overflow:auto}#controlsPanel[hidden]{display:none!important}#controlsPanel h2{font-size:18px;color:#ffde67;margin:0 0 6px;letter-spacing:.09em}#controlsPanel p{color:#c8b6ce;font-size:12px;line-height:1.4;margin:4px 0 12px}.bind-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 15px}.bind-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:3px;border-bottom:1px solid #3d304b}.bind-row button{min-width:80px;padding:6px;background:#332a44;border:1px solid #6c587d;color:#ffdc7e}.bind-row button:focus-visible,.bind-row button:hover{border-color:#ffcd39}.panel-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:15px}.panel-actions button{background:#30263b;color:#ffe9ba;border:1px solid #a88a42;padding:7px 12px}#controllerStatus{font-size:10px;color:#82c8a4}
+@media(max-width:800px){header{font-size:10px;flex-wrap:wrap;justify-content:center;text-align:center}footer{font-size:11px}}
+
+/* v1.0.15 Mission Interface: clean browser shell outside the pixel-art renderer */
+body{gap:9px;background:radial-gradient(ellipse at 50% 35%,#29212d 0%,#0c1018 56%,#06080d 100%);color:#e9e4db}
+header{width:min(96vw,1120px);min-height:48px;gap:10px;padding:7px 10px;border:1px solid #5e5948;background:#0d111bdf;border-top:3px solid #e8bd45;letter-spacing:.055em;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:10px;min-width:200px;flex:1}
+header .brand-mark{display:grid;place-items:center;width:27px;height:27px;background:#f4c94d;color:#14161b;font-size:18px;font-weight:900;clip-path:polygon(50% 0,100% 25%,100% 78%,50% 100%,0 78%,0 25%)}
+header .brand-copy{display:flex;flex-direction:column;gap:2px}header .brand-copy strong{font-size:12px;letter-spacing:.12em;color:#ffdb72}header .brand-copy small{font-size:9px;letter-spacing:.07em;color:#98a7ae}
+header .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+header .toolbar button, header #controlsToggle{border:1px solid #766e5c;background:#1a2330;color:#f6dfa0;font-weight:800;padding:8px 12px;min-height:34px}
+header .toolbar button:hover,header .toolbar button:focus-visible{background:#344354;border-color:#f6cd62}
+#musicToggle{background:#172a2c!important;color:#a6e4d7!important}
+#musicLevelLabel{color:#d9d5cd;font-weight:700;font-size:10px}#musicVolume{width:112px}
+#shell{border:2px solid #706443;box-shadow:0 0 0 5px #10141d,0 14px 70px #0009;overflow:hidden}
+#shell canvas{border:0;box-shadow:none}
+#controlsPanel{inset:6% 13%;max-height:88%;padding:clamp(12px,2vw,24px);background:linear-gradient(155deg,#14212b,#111522 72%);border:2px solid #dec166;box-shadow:0 15px 65px #000e}
+#controlsPanel .panel-eyebrow{font-size:10px;color:#8dd9d2;letter-spacing:.14em;font-weight:900}
+#controlsPanel h2{font-size:19px;letter-spacing:.1em;margin:5px 0 8px;color:#ffdf85}
+#controlsPanel p{color:#c8d3d6;line-height:1.5}#controlsPanel .bind-row{padding:7px 3px;border-bottom:1px solid #33434d}#controlsPanel .bind-row button{background:#243642;border-color:#687987;border-radius:3px;font-weight:800;color:#ffd977}
+#controlsPanel .panel-actions{border-top:1px solid #33434d;padding-top:12px;flex-wrap:wrap}#controlsPanel .panel-actions button{min-height:37px;background:#263642}
+#settingsQuickHelp{border:1px solid #344a4f;background:#11232c;padding:9px 11px;margin:8px 0;color:#b6d3d0;font-size:11px;line-height:1.55}
+footer{max-width:1120px;width:min(96vw,1120px);padding:2px 4px 14px;color:#88969d;text-align:left;font-size:11px}
+footer .help-summary{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}footer summary{cursor:pointer;color:#e4cc87;font-size:11px;letter-spacing:.06em;list-style:none;user-select:none}footer summary:hover,footer summary:focus-visible{color:#fff1b2}footer details[open] summary{margin-bottom:9px}footer .help-content{padding:12px 14px;border:1px solid #3c4c50;background:#101c27;line-height:2}
+#gameStatus{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+@media(max-width:800px){header{padding:5px 8px;min-height:38px}header .brand{min-width:165px}header .brand-copy small{display:none}header .toolbar{gap:5px}header .toolbar button,header #controlsToggle{padding:6px 8px;font-size:10px;min-height:29px}#musicVolume{width:78px}#controlsPanel{inset:4% 5%;max-height:92%}}
+
+.settings-pref{display:flex;flex-direction:column;gap:3px;margin:7px 0 9px;border:1px solid #344a51;background:#142731;padding:9px 12px;color:#f6dca5;font-size:12px}
+.settings-pref label{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:800}
+.settings-pref input{width:17px;height:17px;accent-color:#dfbb4a;cursor:pointer}
+.settings-pref small{font-size:10px;color:#a7bec3;line-height:1.4;margin-left:25px}
+</style>
+<link rel="stylesheet" href="../mobile/touch-controls.css?v=1.0.13">
+</head>
+<body>
+<header>
+  <div class="brand"><div class="brand-mark" aria-hidden="true">★</div><div class="brand-copy"><strong>OPERATION DEAD SIGNAL</strong><small>SUPER EARTH ARMED FORCES · FIELD COMMAND · BUILD 1.0.17</small></div></div>
+  <div class="toolbar"><button id="musicToggle" type="button" aria-pressed="true" title="Toggle original soundtrack">♫ MUSIC ON</button><label id="musicLevelLabel" for="musicVolume">VOL <input id="musicVolume" type="range" min="0" max="100" step="5" value="70" aria-label="Soundtrack volume"></label><button id="controlsToggle" type="button" aria-controls="controlsPanel" aria-expanded="false">⚙ OPTIONS</button><span id="controllerStatus"></span></div>
+</header>
+<div id="shell"><canvas id="game" width="960" height="540" tabindex="0" role="application" aria-label="Behind Enemy Lines side-scrolling game. Arrow keys navigate menus; Enter selects; Escape pauses."></canvas>
+<section id="controlsPanel" hidden aria-label="Game options"><div class="panel-eyebrow">PERSONNEL INTERFACE / CONFIGURATION</div><h2>OPTIONS &amp; CONTROLS</h2><p>Customize your keyboard. Select an action and press a key. ESC cancels key capture. Music and volume controls stay available above the game.</p><div id="settingsQuickHelp">Movement: A/D or arrows · Aim: move mouse · Fire: mouse 1 or F · Touch: aim stick · Jump: Space · Dive: Shift · Interact: E · Map: M · Pause: Esc. Connected gamepads also work.</div><div class="settings-pref"><label><input id="reduceEffects" type="checkbox"> Reduce screen shake and damage flashes</label><small>Keeps combat readable on smaller screens and for motion-sensitive players.</small></div><div class="settings-pref"><label><input id="lowAtmosphere" type="checkbox"> Low-detail environment effects</label><small>Fewer drifting particles and simpler machinery lighting, ideal for conserving battery on iPad.</small></div><div class="settings-pref"><label><input id="showTutorial" type="checkbox" checked> Show opening control hints</label><small>Mission prompts and objectives always remain visible.</small></div><div id="bindingList" class="bind-grid"></div><div class="panel-actions"><button id="resetBindings" type="button">RESET KEYBINDS</button><button id="closeBindings" type="button">RETURN TO GAME</button></div></section><div id="gameStatus" role="status" aria-live="polite"></div></div>
+<footer><div class="help-summary"><span>UNOFFICIAL FAN GAME · THREE ACT CAMPAIGN · EIGHT AREAS · ORIGINAL SOUNDTRACK</span><details><summary>CONTROLS &amp; FIELD GUIDE ＋</summary><div class="help-content"><kbd>A</kbd> / <kbd>D</kbd> MOVE · <kbd>MOUSE</kbd> AIM · <kbd>MOUSE 1</kbd> FIRE · <kbd>F</kbd> FIRE · <kbd>SPACE</kbd> JUMP · <kbd>SHIFT</kbd> DIVE · <kbd>E</kbd> INTERACT · <kbd>R</kbd> RELOAD · <kbd>Q</kbd> STRATAGEM · <kbd>G</kbd> EMP · <kbd>M</kbd> MAP · <kbd>ESC</kbd> PAUSE · <kbd>C</kbd> CONTINUE CHECKPOINT (TITLE). Use the Options menu to rebind keys. Music: <em>Liberty Day</em> (menu and victory), <em>Cup of Liber-tea</em> (continuous campaign), and <em>By Order of High Command</em> (boss encounters). Best played in landscape on iPad.</div></details></div></footer>
+<script>
+'use strict';
+const canvas=document.getElementById('game'),c=canvas.getContext('2d',{alpha:false});c.imageSmoothingEnabled=false;
+const W=480,H=270,WORLD=3100,keys=new Set(),pressed=new Set(),code=['up','right','down','up'];
+const bindDefaults={moveLeft:'a',moveRight:'d',jump:' ',fire:'f',reload:'r',dive:'shift',interact:'e',stratagem:'q',map:'m',pulse:'g'};
+const bindNames={moveLeft:'Move left',moveRight:'Move right',jump:'Jump / jet',fire:'Fire (keyboard)',reload:'Reload',dive:'Tactical dive',interact:'Interact',stratagem:'Stratagem',map:'Map',pulse:'EMP pulse'};
+let bindings={...bindDefaults};try{const saved=JSON.parse(localStorage.getItem('bel_control_map_v2')||'null');if(saved&&typeof saved==='object')for(const [a,k] of Object.entries(saved))if(a in bindings&&typeof k==='string'&&k.length<=20)bindings[a]=k;}catch(e){}
+const controlsToggle=document.getElementById('controlsToggle'),controlsPanel=document.getElementById('controlsPanel'),bindingList=document.getElementById('bindingList');
+let bindingCapture=null,pausedBySettings=false;
+let reduceEffects=false,showTutorialHints=true,lowAtmosphere=false;
+try{reduceEffects=localStorage.getItem('bel_reduce_effects')==='on';showTutorialHints=localStorage.getItem('bel_tutorial_hints')!=='off';lowAtmosphere=localStorage.getItem('bel_atmosphere_low')==='on'}catch(e){}
+const reduceEffectsInput=document.getElementById('reduceEffects'),tutorialInput=document.getElementById('showTutorial');
+reduceEffectsInput.checked=reduceEffects;tutorialInput.checked=showTutorialHints;
+const lowAtmosphereInput=document.getElementById('lowAtmosphere');lowAtmosphereInput.checked=lowAtmosphere;
+lowAtmosphereInput.onchange=()=>{lowAtmosphere=!!lowAtmosphereInput.checked;try{localStorage.setItem('bel_atmosphere_low',lowAtmosphere?'on':'off')}catch(e){}};
+reduceEffectsInput.onchange=()=>{reduceEffects=!!reduceEffectsInput.checked;try{localStorage.setItem('bel_reduce_effects',reduceEffects?'on':'off')}catch(e){}};
+tutorialInput.onchange=()=>{showTutorialHints=!!tutorialInput.checked;try{localStorage.setItem('bel_tutorial_hints',showTutorialHints?'on':'off')}catch(e){}};
+const prettyKey=k=>({' ':'SPACE','shift':'SHIFT','arrowleft':'←','arrowright':'→','arrowup':'↑','arrowdown':'↓'}[k]||k.toUpperCase());
+function showBindings(){bindingList.innerHTML='';for(const [action,label] of Object.entries(bindNames)){const row=document.createElement('div');row.className='bind-row';const txt=document.createElement('span');txt.textContent=label;const btn=document.createElement('button');btn.type='button';btn.textContent=bindingCapture===action?'PRESS KEY...':prettyKey(bindings[action]);btn.onclick=()=>{bindingCapture=action;showBindings()};row.append(txt,btn);bindingList.append(row)}}
+function setPanel(open){controlsPanel.hidden=!open;controlsToggle.setAttribute('aria-expanded',String(open));bindingCapture=null;if(open){pausedBySettings=state==='playing';if(pausedBySettings)state='pause';keys.clear();pressed.clear();mouseDown=false;}else{if(pausedBySettings&&state==='pause')state='playing';pausedBySettings=false;canvas.focus()}showBindings()}
+controlsToggle.onclick=()=>setPanel(controlsPanel.hidden);
+document.getElementById('closeBindings').onclick=()=>setPanel(false);
+document.getElementById('resetBindings').onclick=()=>{bindings={...bindDefaults};try{localStorage.removeItem('bel_control_map_v2')}catch(e){}showBindings()};
+function keyHeld(a){return keys.has(bindings[a])}
+function keyTapped(a){return pressed.has(bindings[a])}
+const padHeld=new Set(),padPressed=new Set(),lastPadHeld=new Set();let stickX=0,padAim=null;
+function pollPad(){padHeld.clear();padPressed.clear();padAim=null;stickX=0;const pad=[...(navigator.getGamepads?.()||[])].find(Boolean);document.getElementById('controllerStatus').textContent=pad?'● CONTROLLER CONNECTED':'';if(!pad){lastPadHeld.clear();return}
+const press=(action,down)=>{if(down)padHeld.add(action)};const b=i=>!!pad.buttons[i]?.pressed;const ax=i=>pad.axes[i]||0;
+stickX=Math.abs(ax(0))>.23?ax(0):0;
+press('moveLeft',b(14)||stickX<-.30);press('moveRight',b(15)||stickX>.30);press('up',b(12));press('down',b(13));press('left',b(14));press('right',b(15));
+press('jump',b(0));press('fire',b(2)||b(7));press('reload',b(1));press('interact',b(3));press('dive',b(5));press('stratagem',b(4));press('pulse',b(6));press('map',b(8));press('confirm',b(9));press('pause',b(9));
+const px=ax(2),py=ax(3);if(Math.hypot(px,py)>.32)padAim={x:px,y:py};
+for(const a of padHeld)if(!lastPadHeld.has(a))padPressed.add(a);lastPadHeld.clear();for(const a of padHeld)lastPadHeld.add(a);
+}
+const down=a=>keyHeld(a)||padHeld.has(a),tap=a=>keyTapped(a)||padPressed.has(a),dirDown=(a,arrow)=>down(a)||keys.has(arrow),dirTap=(a,arrow)=>tap(a)||pressed.has(arrow);
+// Mouse hovering the canvas is a persistent aiming input, not a firing input.
+// Left mouse button fires. Keyboard movement/jump must never consume pointer aim.
+// Touch-stick writes mouseDown and mouseX/Y independently; padAim retains precedence
+// over passive mouse hover so gamepad users aren't locked onto an old cursor position.
+let mouseDown=false,mouseX=240,mouseY=135,mouseSeen=-99,mouseAimHover=false;
+function cursorAiming(){return mouseSeen>0 && (mouseDown || (mouseAimHover && !padAim))}
+
+const art={},assets=['automaton_emblem','helldiver_emblem','radio_command','radio_survivor','radio_automaton','radio_helldiver','radio_warden','radio_sentinel','radio_technician','radio_unknown','evidence_terminal','sky','far_industry','mid_industry','near_industry','foreground_machines','decor_industrial','concrete_tile','art_direction_reference','warden','icon_health','icon_jet','icon_terminal','icon_intel','sublevel_bg','archive_bg','icon_breach','icon_armor','muzzle_flash_0','muzzle_flash_1','muzzle_flash_2','muzzle_flash_3','blacksite_bg','reactor_bg','sentinel','icon_emp','icon_reactor','concept_metal_tile','concept_platform_trim','factory_concept_panorama_hd','sublevel_concept_hd','archive_concept_hd','blacksite_concept_hd','reactor_concept_hd','transit_concept_hd','pumpworks_concept_hd','refuge_concept_hd'];
+for(const [anim,count] of Object.entries({idle:4,run:8,jump:1,dive:2,fire:3,reload:3,jet:4,land:4,hurt:3}))for(let f=0;f<count;f++)for(const dir of ['r','l'])assets.push(`hero_${anim}_${f}_${dir}`);
+const automatonUnitTypes=['trooper','marauder','devastator','rocket_devastator','heavy_devastator','berserker','strider'];
+for(let f=0;f<4;f++)for(const dir of ['r','l']){assets.push(`automaton_${f}_${dir}`);assets.push(`drone_${f}_${dir}`);for(const unit of automatonUnitTypes)assets.push(`bot_${unit}_${f}_${dir}`)}
+for(const dir of ['r','l'])assets.push(`turret_${dir}`,`hero_gun_${dir}`);
+for(const [anim,count] of Object.entries({idle:4,run:8,jump:4,dive:4,fire:3,reload:3,jet:4,land:4,hurt:3}))for(let f=0;f<count;f++)for(const dir of ['r','l'])assets.push(`hero_body_${anim}_${f}_${dir}`);
+for(const name of assets){const img=new Image();img.src=`../art/${name}.png`;art[name]=img}
+const sounds={};for(const name of ['rifle','jump','hurt','pickup','explosion','terminal','reload','radio_chirp','enemy_warning'])sounds[name]=new Audio(`../audio/${name}.wav`);
+// Original compositions supplied by the rights-holding project owner.
+// Liberty Day is the title/victory anthem. Cup of Liber-tea remains uninterrupted
+// throughout exploration and ordinary combat, with boss music used only for
+// Warden/Sentinel encounters. The main theme's playhead is never restarted when
+// a normal enemy appears or when the player changes rooms.
+const musicTracks={
+ main:new Audio('../audio/cup_of_liber_tea_combat.mp3'),
+ boss:new Audio('../audio/by_order_of_high_command_boss.mp3'),
+ liberty:new Audio('../audio/liberty_day_anthem.mp3')
+};
+const musicTitles={main:'Cup of Liber-tea',boss:'By Order of High Command',liberty:'Liberty Day'};
+let musicOn=true,musicStarted=false,musicMaster=.7,bossMusicHold=0,musicCue='liberty';
+let musicLastScene=null,mainThemeEntered=false;
+let musicContext=null;const musicGains={},musicLevels={main:0,boss:0,liberty:0};
+try{musicOn=localStorage.getItem('bel_music_enabled')!=='off';const savedLevel=localStorage.getItem('bel_music_master');if(savedLevel!==null){const stored=Number(savedLevel);if(Number.isFinite(stored)&&stored>=0&&stored<=1)musicMaster=stored}}catch(e){}
+for(const [name,a] of Object.entries(musicTracks)){
+ a.loop=true; a.volume=0;
+ // iPad Safari starts playback after the first user gesture; the menu theme
+ // and main theme preload for fast transitions. Boss music is loaded on demand.
+ a.preload=name==='boss'?'metadata':'auto';
+}
+const musicToggle=document.getElementById('musicToggle'),musicVolume=document.getElementById('musicVolume');
+ musicVolume.value=String(Math.round(musicMaster*100));
+function syncMusicButton(){
+ musicToggle.textContent=musicOn?'♫ MUSIC ON':'♫ MUSIC OFF';
+ musicToggle.setAttribute('aria-pressed',String(musicOn));
+ musicToggle.title=musicOn?'Now playing: '+musicTitles[musicCue]:'Soundtrack muted';
+}
+function startMusic(){
+ if(!musicOn)return;
+ // Safari on iPad restricts HTMLMediaElement.volume. Route sound through WebAudio
+ // gain nodes so touch players get the same adaptive mixing and volume slider.
+ if(!musicContext){
+   const AudioCtx=window.AudioContext||window.webkitAudioContext;
+   if(AudioCtx){
+     try{
+       musicContext=new AudioCtx();
+       for(const [name,track] of Object.entries(musicTracks)){
+         const source=musicContext.createMediaElementSource(track);
+         const gain=musicContext.createGain();
+         gain.gain.value=0;
+         source.connect(gain);gain.connect(musicContext.destination);
+         musicGains[name]=gain;track.volume=1;
+       }
+     }catch(e){musicContext=null;}
+   }
+ }
+ if(musicContext?.state==='suspended')musicContext.resume().catch(()=>{});
+ if(musicStarted)return;
+ musicStarted=true;
+ for(const track of Object.values(musicTracks)){
+   track.play().catch(()=>{musicStarted=false});
+ }
+}
+function adaptiveMusic(dt){
+ if(!musicStarted)return;
+ // Title and ending each introduce Liberty Day once per visit, rather than
+ // repeatedly restarting it on every frame or after opening Options.
+ if(state!==musicLastScene){
+   if((state==='title'||state==='victory')&&musicLastScene!==null){
+     try{if(musicTracks.liberty.readyState>=1)musicTracks.liberty.currentTime=0}catch(e){}
+   }
+   // Cup starts at its introduction on the first deployment. Afterwards it
+   // keeps its playhead across rooms, ordinary fights and boss encounters.
+   if((state==='playing'||state==='dialogue')&&!mainThemeEntered){
+     try{if(musicTracks.main.readyState>=1)musicTracks.main.currentTime=0}catch(e){}
+     mainThemeEntered=true;
+   }
+   musicLastScene=state;
+ }
+ if(state==='title'||state==='victory'){
+   bossMusicHold=0;
+   if(musicCue!=='liberty'){musicCue='liberty';syncMusicButton()}
+ }else if(state==='playing'&&p&&enem){
+   // Ordinary enemies and normal room transitions NEVER influence music.
+   let bossNearby=false;
+   for(const e of enem){
+     if(e.hp<=0)continue;
+     if(e.kind==='warden'&&bossAwake&&Math.abs(e.x-p.x)<490)bossNearby=true;
+     if(e.kind==='sentinel'&&sentinelAwake&&Math.abs(e.x-p.x)<490)bossNearby=true;
+   }
+   bossMusicHold=bossNearby?6.5:Math.max(0,bossMusicHold-dt);
+   const next=bossMusicHold>0?'boss':'main';
+   if(next!==musicCue){
+     musicCue=next;
+     if(next==='boss'){
+       try{if(musicTracks.boss.readyState>=1)musicTracks.boss.currentTime=0}catch(e){}
+     }
+     syncMusicButton();
+   }
+ }else if(state==='dialogue'&&musicCue==='liberty'){
+   // The opening briefing starts the regular campaign soundtrack. Later
+   // dialogue holds the existing boss/main cue and lowers it for speech.
+   musicCue='main';syncMusicButton();
+ }
+ // The three musical layers crossfade with WebAudio gain nodes. Pause/background
+ // are quiet, radio dialogue ducks the cue, and Victory showcases Liberty Day.
+ const sceneGain=document.hidden?0:state==='playing'?1:state==='dialogue'?.22:state==='title'?.65:state==='victory'?.80:0;
+ const levels={main:.30,boss:.31,liberty:.29};
+ for(const [name,track] of Object.entries(musicTracks)){
+   const dest=musicOn&&name===musicCue?levels[name]*musicMaster*sceneGain:0;
+   const diff=dest-musicLevels[name];
+   const maxStep=Math.max(.001,dt*.14);
+   musicLevels[name]=Math.max(0,Math.min(1,musicLevels[name]+Math.max(-maxStep,Math.min(maxStep,diff))));
+   if(musicGains[name])musicGains[name].gain.value=musicLevels[name];
+   else track.volume=musicLevels[name];
+ }
+}
+musicVolume.addEventListener('input',()=>{
+ musicMaster=Math.max(0,Math.min(1,Number(musicVolume.value)/100));
+ try{localStorage.setItem('bel_music_master',String(musicMaster))}catch(e){}
+});
+musicToggle.onclick=()=>{
+ musicOn=!musicOn;
+ try{localStorage.setItem('bel_music_enabled',musicOn?'on':'off')}catch(e){}
+ if(musicOn)startMusic();
+ syncMusicButton();
+};
+syncMusicButton();
+function sfx(name,volume=.4){try{const a=sounds[name].cloneNode();a.volume=volume;a.play().catch(()=>{})}catch(e){}}
+const solids=[
+[0,228,694,50],[762,228,535,50],[1343,228,505,50],[1907,228,595,50],[2565,228,560,50],
+[318,179,112,12],[542,164,140,12],[827,184,125,12],[1060,166,155,12],
+[1420,178,132,12],[1618,150,173,12],[1957,180,131,12],[2174,174,158,12],
+[2326,145,124,12],[2711,185,116,12]];
+
+const SIDE_SOLIDS=[[0,228,252,50],[303,228,247,50],[609,228,222,50],[894,228,276,50],
+[148,182,121,12],[382,167,150,12],[626,152,162,12],[849,178,170,12]];
+const ARCHIVE_SOLIDS=[[0,228,760,50],[120,185,131,12],[303,153,126,12],[518,190,148,12]];
+// Act II: connected blacksite and reactor rooms use the same collision system.
+const BLACKSITE_SOLIDS=[[0,228,582,50],[641,228,546,50],[1246,228,404,50],[225,185,136,12],[428,166,159,12],[769,185,160,12],[1040,165,166,12],[1300,178,161,12]];
+const REACTOR_SOLIDS=[[0,228,1200,50],[182,180,130,12],[400,163,146,12],[616,185,148,12],[797,167,139,12]];
+// Act III // The Survivors Below. Each room is fully traversable with return doors.
+const TRANSIT_SOLIDS=[[0,228,440,50],[495,228,445,50],[997,228,352,50],[1408,228,432,50],
+[220,177,105,12],[393,155,88,12],[545,180,155,12],[808,164,126,12],[1028,181,121,12],[1181,152,155,12],[1456,183,164,12],[1624,162,138,12]];
+const PUMP_SOLIDS=[[0,228,420,50],[485,228,350,50],[900,228,250,50],[1210,228,330,50],
+[190,182,125,12],[380,157,115,12],[515,181,132,12],[735,163,95,12],[940,182,138,12],[1180,164,155,12]];
+const REFUGE_SOLIDS=[[0,228,1420,50],[176,182,131,12],[409,157,145,12],[629,186,145,12],[854,169,125,12],[1090,178,166,12]];
+const drone=(x,y,l,r)=>({kind:'drone',x,y,hp:3,max:3,l,r,dir:-1,cd:1.1,v:46,homeY:y,phase:x*.017,stun:0});
+const blacksiteEnemies=()=>[drone(285,138,180,425),{kind:'walker',unit:'devastator',x:685,y:228,hp:5,max:5,l:652,r:790,dir:-1,cd:1.1,v:29},drone(980,130,824,1112),{kind:'turret',x:1420,y:228,hp:6,max:6,l:0,r:0,dir:-1,cd:1.2,v:0}];
+const reactorEnemies=()=>[drone(285,126,150,395),{kind:'walker',unit:'heavy_devastator',x:626,y:228,hp:5,max:5,l:565,r:720,dir:-1,cd:1.4,v:26},{kind:'sentinel',x:1038,y:228,hp:32,max:32,l:0,r:0,dir:-1,cd:1.65,v:0,stun:0}];
+const transitEnemies=()=>[
+{kind:'walker',unit:'trooper',x:290,y:228,hp:4,max:4,l:185,r:395,dir:-1,cd:1.2,v:28},
+drone(762,127,685,870),
+{kind:'walker',unit:'strider',x:1152,y:228,hp:7,max:7,l:1031,r:1285,dir:-1,cd:1.1,v:25},
+{kind:'walker',unit:'heavy_devastator',x:1558,y:228,hp:7,max:7,l:1490,r:1690,dir:-1,cd:1.2,v:27}];
+const pumpEnemies=()=>[drone(356,116,200,453),{kind:'walker',unit:'berserker',x:646,y:228,hp:5,max:5,l:530,r:778,dir:-1,cd:1.2,v:28},
+{kind:'walker',unit:'rocket_devastator',x:1078,y:228,hp:6,max:6,l:940,r:1136,dir:-1,cd:1.1,v:25},
+{kind:'turret',x:1395,y:228,hp:6,max:6,l:0,r:0,dir:-1,cd:1.3,v:0}];
+const refugeEnemies=()=>[{kind:'walker',unit:'marauder',x:509,y:228,hp:5,max:5,l:433,r:601,dir:-1,cd:1.2,v:26},
+{kind:'walker',unit:'devastator',x:778,y:228,hp:7,max:7,l:702,r:856,dir:-1,cd:1.3,v:24},
+{kind:'turret',x:972,y:228,hp:5,max:5,l:0,r:0,dir:-1,cd:1.3,v:0}];
+const ROOM_WIDTHS={main:WORLD,sublevel:1170,archive:760,blacksite:1650,reactor:1200,transit:1840,pumpworks:1540,refuge:1420};
+const ROOM_GEOMETRY={main:solids,sublevel:SIDE_SOLIDS,archive:ARCHIVE_SOLIDS,blacksite:BLACKSITE_SOLIDS,reactor:REACTOR_SOLIDS,transit:TRANSIT_SOLIDS,pumpworks:PUMP_SOLIDS,refuge:REFUGE_SOLIDS};
+const roomWidth=()=>ROOM_WIDTHS[sector]||WORLD;
+const roomSolids=()=>ROOM_GEOMETRY[sector]||solids;
+const spawnEnemies=room=>({main:initialEnemies,sublevel:sideEnemies,archive:archiveEnemies,blacksite:blacksiteEnemies,reactor:reactorEnemies,transit:transitEnemies,pumpworks:pumpEnemies,refuge:refugeEnemies}[room]||initialEnemies)();
+const sideEnemies=()=>[
+{kind:'walker',unit:'berserker',x:408,y:228,hp:4,max:4,l:340,r:517,dir:-1,cd:1.1,v:27},
+{kind:'turret',x:729,y:228,hp:5,max:5,l:0,r:0,dir:-1,cd:1.6,v:0},
+{kind:'walker',unit:'rocket_devastator',x:1004,y:228,hp:5,max:5,l:942,r:1096,dir:-1,cd:.9,v:27}];
+const archiveEnemies=()=>[{kind:'turret',x:517,y:228,hp:5,max:5,l:0,r:0,dir:-1,cd:1.3,v:0}];
+// v1.0.9: visual height and collision box are coupled so large machines do not
+// behave as tiny targets. Flying drones and fixed turrets have separate dimensions.
+const AUTOMATON_UNIT_PROFILE={
+ trooper:{scale:1.60,hitW:24,hitH:65,eye:52,muzzle:42,reach:25},
+ marauder:{scale:1.62,hitW:24,hitH:65,eye:52,muzzle:42,reach:25},
+ devastator:{scale:1.88,hitW:29,hitH:85,eye:64,muzzle:51,reach:30},
+ rocket_devastator:{scale:1.96,hitW:31,hitH:88,eye:67,muzzle:54,reach:31},
+ heavy_devastator:{scale:2.02,hitW:33,hitH:91,eye:70,muzzle:55,reach:33},
+ berserker:{scale:1.83,hitW:27,hitH:79,eye:62,muzzle:48,reach:36},
+ strider:{scale:2.18,hitW:32,hitH:99,eye:82,muzzle:70,reach:35}
+};
+function automatonSize(e){return AUTOMATON_UNIT_PROFILE[e.unit]||AUTOMATON_UNIT_PROFILE.trooper}
+const initialEnemies=()=>[
+{kind:'walker',unit:'trooper',x:452,y:228,hp:4,max:4,l:394,r:640,dir:-1,cd:.7,v:22},
+{kind:'walker',unit:'marauder',x:902,y:228,hp:4,max:4,l:808,r:1157,dir:-1,cd:1.2,v:28},
+{kind:'turret',x:1245,y:228,hp:5,max:5,l:0,r:0,dir:-1,cd:1.4,v:0},
+{kind:'walker',unit:'strider',x:1506,y:228,hp:4,max:4,l:1370,r:1750,dir:-1,cd:1.1,v:23},
+{kind:'turret',x:2030,y:228,hp:5,max:5,l:0,r:0,dir:-1,cd:1.4,v:0},
+{kind:'walker',unit:'rocket_devastator',x:2290,y:228,hp:4,max:4,l:2110,r:2380,dir:-1,cd:1.1,v:25},
+{kind:'walker',unit:'heavy_devastator',x:2655,y:228,hp:5,max:5,l:2588,r:2794,dir:-1,cd:.9,v:28},
+{kind:'warden',x:2904,y:228,hp:22,max:22,l:0,r:0,dir:-1,cd:1.5,v:0}];
+let state='title',dialog=[],page=0,dialogAge=0,resume='playing',p,enem,bullets,particles,checkpoint,checkpointNum,jet,comms,bossAwake,bossDead,stimUsed,stratProg,stratMode,stratCd,orbital,camera,clock=0,notify='',notifyCd=0,tutorial=12,flash=0,kills=0,deaths=0,worldTime=0,mapOpen=false,intel=[],shake=0,sector='main',roomEnemies={},breach=false,armor=false,visited={main:true},autosaveTimer=0,emp=false,pulseCd=0,pulseFx=0,hazardOff=0,switchA=false,switchB=false,reactorOff=false,sentinelAwake=false,sentinelDead=false,freightA=false,freightB=false,pumpA=false,pumpB=false,shelterSignal=false,survivorsFound=false;const logs=[{room:'main',x:365,y:164,title:'COLONY BLACK BOX 01',a:'EVACUATION REQUEST DENIED. REASON:',b:'RELAY DELTA-9 PRIORITY CLASSIFIED.'},{room:'main',x:2240,y:157,title:'COLONY BLACK BOX 02',a:'WARDEN DIRECTIVE: SUPPRESS ALL TRAFFIC.',b:'AUTHORIZATION KEY: SUPER EARTH // REDACTED.'},{room:'sublevel',x:690,y:134,title:'MAINTENANCE DIRECTIVE 03',a:'CUTTER SUPPLY MOVED TO THE LOWER WORKS.',b:'ARCHIVE ACCESS REMAINS SEALED BY ORDER.'},{room:'archive',x:386,y:135,title:'DELTA-9 RECORD // CLASSIFIED',a:'SUPER EARTH OVERRIDE ACCEPTED AT 04:17.',b:'THE RELAY SILENCE WAS AN INSIDE JOB.'},
+{room:'blacksite',x:718,y:143,title:'BLACKSITE RECORD // 05',a:'PROJECT SILENCE WAS NEVER AN AUTOMATON OP.',b:'THE ORDER ORIGINATED FROM HUMAN COMMAND.'},
+{room:'reactor',x:731,y:139,title:'REACTOR AUDIT // 06',a:'COLONY SURVIVORS WERE MOVED BELOW GROUND.',b:'NO EXTRACTION WAS AUTHORIZED. FIND THEM.'},{room:'main',x:2022,y:158,title:'EMERGENCY BROADCAST // 07',a:'CIVILIAN EVAC SHUTTLES WERE RECALLED.',b:'A SEAF OFFICER SEALED THE LOWER TUNNELS.'},{room:'blacksite',x:1211,y:147,title:'SURVIVOR TRACE // 08',a:'WE HEARD YOU FIGHT THE MACHINES ABOVE.',b:'FOLLOW THE POWER. THE CHILDREN ARE WAITING.'},
+{room:'transit',x:330,y:151,title:'CARGO MANIFEST // 09',a:'EVACUATION TRAINS DIVERTED INTO THE DEPTHS.',b:'THEIR PASSENGER LISTS WERE DELETED.'},
+{room:'transit',x:1420,y:164,title:'FREIGHT ORDER // 10',a:'TWO SWITCHES SEPARATE THE TUNNELS FROM LIFE SUPPORT.',b:'AUTOMATON SECURITY WAS ASSIGNED TO KEEP THEM DARK.'},
+{room:'pumpworks',x:780,y:145,title:'PUMP RECORD // 11',a:'THE FLOOD WAS DELIBERATE, NOT A CORE FAILURE.',b:'SHELTER TWELVE STILL HAS BREATHABLE AIR.'},
+{room:'pumpworks',x:1250,y:143,title:'SURVIVOR MESSAGE // 12',a:'THE PUMPS ARE OUR LAST SOURCE OF WATER.',b:'DO NOT SHUT THE WHOLE SYSTEM DOWN.'},
+{room:'refuge',x:570,y:149,title:'CENSORED TRANSMISSION // 13',a:'SEAF ORDER: LEAVE THE SHELTER SEALED.',b:'THE SURVIVORS MUST NOT CONTACT THE FLEET.'},
+{room:'refuge',x:1106,y:151,title:'SHELTER TWELVE // 14',a:'THE CHILDREN HAVE LEARNED TO HEAR THE TRAINS.',b:'WE TELL THEM EVERY ENGINE MEANS RESCUE.'}];
+const intro=[['SES JUDGMENT OF DAWN','COLONIAL RELAY DELTA-9 HAS GONE DARK.','INVESTIGATE THE SOURCE OF THE JAMMING.'],['MISSION CONTROL','YOUR DESTROYER HAS LOST YOUR TELEMETRY.','NO STRATAGEMS. NO EXTRACTION. MOVE OUT.'],['HELLDIVER // FIELD LOG 001','LOCATE THE COLONY UPLINK AND REESTABLISH','COMMUNICATIONS. DEMOCRACY AWAITS.']];
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function reset(){sector='main';visited={main:true};breach=false;armor=false;emp=false;pulseCd=0;pulseFx=0;hazardOff=0;switchA=false;switchB=false;reactorOff=false;sentinelAwake=false;sentinelDead=false;freightA=false;freightB=false;pumpA=false;pumpB=false;shelterSignal=false;survivorsFound=false;roomEnemies={main:initialEnemies(),sublevel:sideEnemies(),archive:archiveEnemies(),blacksite:blacksiteEnemies(),reactor:reactorEnemies(),transit:transitEnemies(),pumpworks:pumpEnemies(),refuge:refugeEnemies()};p={x:90,y:206,vx:0,vy:0,face:1,ground:false,jumps:0,stride:0,maxHp:5,hp:5,ammo:18,reload:0,fire:0,hurt:0,dash:0,dashCd:0,diveDir:1,diveLaunched:false,land:0};intel=[];shake=0;enem=roomEnemies.main;bullets=[];particles=[];checkpoint={sector:'main',x:90,y:228};checkpointNum=0;jet=false;comms=false;bossAwake=false;bossDead=false;stimUsed=false;stratProg=0;stratMode=false;stratCd=0;orbital=null;camera=0;notify='';notifyCd=0;tutorial=12;flash=0;kills=0;deaths=0;worldTime=0;mapOpen=false;autosaveTimer=0}
+reset();
+function say(pages,next='playing'){dialog=pages;page=0;dialogAge=0;resume=next;state='dialogue';sfx('radio_chirp',.28)}
+function message(text,seconds=1.7){notify=text;notifyCd=seconds;const status=document.getElementById('gameStatus');if(status)status.textContent=text}
+// v1.0.15: one menu action map for mouse, keyboard, gamepad and mobile.
+let menuFocus=0,menuTouched=false,confirmNewMission=false;
+function menuItems(){
+ if(state==='title'&&confirmNewMission)return [{label:'CANCEL',hint:'KEEP SAVE',action:'cancel-new'},{label:'CONFIRM NEW MISSION',hint:'OVERWRITE SAVE',action:'confirm-new'}];
+ if(state==='title')return [{label:'NEW DEPLOYMENT',hint:'START OPERATION',action:'new'},...(hasSave()?[{label:'CONTINUE CHECKPOINT',hint:'LOAD LAST SAVE',action:'continue'}]:[]),{label:'OPTIONS & CONTROLS',hint:'SETTINGS',action:'options'}];
+ if(state==='pause')return [{label:'RESUME MISSION',hint:'RETURN TO FIELD',action:'resume'},{label:'SECTOR MAP',hint:'VIEW AREA ROUTES',action:'map'},{label:'OPTIONS & CONTROLS',hint:'KEYBINDS / AUDIO',action:'options'},{label:'RETURN TO TITLE',hint:'SAVES CHECKPOINT',action:'title'}];
+ if(state==='victory')return [{label:'REDEPLOY',hint:'NEW OPERATION',action:'new'},{label:'RETURN TO TITLE',hint:'MISSION RECORD',action:'title'}];
+ return [];
+}
+function menuRect(index){return {x:state==='title'?24:112,y:state==='title'?165+index*27:state==='victory'?175+index*30:124+index*29,w:state==='title'?231:256,h:state==='title'?23:25}}
+function menuAction(action){
+ if(action==='new'&&hasSave()){confirmNewMission=true;menuFocus=0;menuTouched=false;return true}
+ if(action==='cancel-new'){confirmNewMission=false;menuFocus=0;return true}
+ if(action==='new'||action==='confirm-new'){confirmNewMission=false;reset();menuFocus=0;try{localStorage.removeItem(SAVE_KEY)}catch(e){}say(intro);return true}
+ if(action==='continue'){const loaded=continueProgress();if(loaded){confirmNewMission=false;menuFocus=0;return true}message('CHECKPOINT NOT FOUND',2);return false}
+ if(action==='resume'){state='playing';return true}
+ if(action==='map'){state='playing';mapOpen=true;return true}
+ if(action==='options'){setPanel(true);return true}
+ if(action==='title'){saveProgress();state='title';menuFocus=0;menuTouched=false;confirmNewMission=false;return true}
+ return false;
+}
+function menuPickAt(x,y){const items=menuItems();for(let i=0;i<items.length;i++){const r=menuRect(i);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){menuFocus=i;menuTouched=true;return items[i]}}return null}
+function menuNavigate(direction){const items=menuItems();if(!items.length)return;menuFocus=(menuFocus+direction+items.length)%items.length;menuTouched=true;sfx('terminal',.07)}
+
+function isDown(...names){return names.some(n=>keys.has(n))}
+function isPressed(...names){return names.some(n=>pressed.has(n))}
+function inside(x,y,r){return x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3]}
+function overlaps(a,b){return a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1]}
+function playerDimensions(){return p.dash>0&&p.diveLaunched?{w:19,h:26}:{w:10,h:44}}
+function hitbox(){const d=playerDimensions();return [p.x-d.w,p.y-d.h,d.w*2,d.h]}
+function worldSolids(){return sector!=='main'||comms?roomSolids():[...solids,[2420,0,24,228]]}
+function nearby(x,y,r=61){return Math.hypot(p.x-x,p.y-24-y)<r}
+function puff(x,y,count,color='#f8a127'){for(let i=0;i<count;i++)particles.push({x,y,vx:(Math.random()-.5)*190,vy:(Math.random()-.7)*130,t:.25+Math.random()*.45,s:1+Math.floor(Math.random()*3),color});if(particles.length>180)particles.splice(0,particles.length-180)}
+function die(){deaths++;if(sector!==checkpoint.sector)travel(checkpoint.sector,checkpoint.x,checkpoint.y);p.x=checkpoint.x;p.y=checkpoint.y-10;p.vx=0;p.vy=0;p.hp=p.maxHp;p.ammo=18;p.reload=0;p.hurt=1.6;bullets=[];roomEnemies[sector]=spawnEnemies(sector);enem=roomEnemies[sector];orbital=null;stratMode=false;message('CHECKPOINT RESTORED // REDEPLOYED',2.5)}
+function hurt(n=1){if(p.hurt>0||state!=='playing')return;p.hp-=n;p.hurt=1.1;shake=Math.max(shake,3.5);flash=.3;sfx('hurt',.5);puff(p.x,p.y-22,9,'#ff624f');if(p.hp<=0)die()}
+function kill(e){shake=Math.max(shake,e.kind==='warden'?7:1.7);puff(e.x,e.y-25,e.kind==='warden'?50:13,'#ffa03c');sfx('explosion',e.kind==='warden'?.8:.32);kills++;if(e.kind==='warden'){bossDead=true;checkpoint={sector:'main',x:2840,y:228};saveProgress();orbital=null;
+ say([['MISSION CONTROL','WARDEN NEUTRALIZED. EXTRACTION SIGNAL FOUND.','BUT THE COLONY TRANSPONDER IS STILL ACTIVE.'],['INTERCEPTED TRANSMISSION','THE SOURCE IS UNDERNEATH THE WARDEN CHAMBER.','FIND THE SEALED LIFT AT THE FAR EASTERN WALL.'],['ACT II // BELOW THE SILENCE','ENTER THE BLACKSITE. RECOVER THE TRUTH.','THE COLONY IS NOT AS EMPTY AS IT SEEMS.']]);
+ }else if(e.kind==='sentinel'){sentinelDead=true;checkpoint={sector:'reactor',x:870,y:228};saveProgress();orbital=null;
+ say([['MISSION CONTROL // PRIORITY BLACK','REACTOR GUARDIAN DESTROYED. SIGNAL UNMASKED.','A SURVIVOR BEACON HAS COME ONLINE.'],['UNKNOWN TRANSMISSION','IF YOU CAN HEAR THIS... WE ARE STILL HERE.','PLEASE DO NOT TRUST THE EXTRACTION ORDER.'],['ACT III // THE SURVIVORS BELOW','FREIGHT LINES LEAD UNDER THE REACTOR CORE.','FIND THE HATCH AT THE EASTERN WALL.']])}
+
+}
+
+function travel(target,x,y){roomEnemies[sector]=enem;sector=target;visited[target]=true;enem=roomEnemies[target];p.x=x;p.y=y;p.vx=0;p.vy=0;p.ground=false;p.jumps=0;camera=clamp(x-190,0,roomWidth()-W);bullets=[];orbital=null;stratMode=false;mapOpen=false;sfx('terminal',.45);puff(p.x,p.y-20,14,['archive','blacksite'].includes(target)?'#6dcecf':'#ffc748');if(['blacksite','reactor','transit','pumpworks','refuge'].includes(target))checkpoint={sector:target,x:x,y:228};saveProgress()}
+const SAVE_KEY='behind_enemy_lines_v060',PREVIOUS_SAVE='behind_enemy_lines_v050',ANCIENT_SAVE='behind_enemy_lines_v040',LEGACY_SAVE='behind_enemy_lines_v030';
+function saveProgress(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:6,jet,comms,breach,armor,intel,visited,checkpointNum,checkpoint,stimUsed,deaths,kills,bossDead,emp,switchA,switchB,reactorOff,sentinelDead,freightA,freightB,pumpA,pumpB,shelterSignal,survivorsFound}))}catch(e){}}
+function hasSave(){try{return !!(localStorage.getItem(SAVE_KEY)||localStorage.getItem(PREVIOUS_SAVE)||localStorage.getItem(ANCIENT_SAVE)||localStorage.getItem(LEGACY_SAVE))}catch(e){return false}}
+function continueProgress(){try{const data=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem(PREVIOUS_SAVE)||localStorage.getItem(ANCIENT_SAVE)||localStorage.getItem(LEGACY_SAVE)||'null');if(!data||![3,4,5,6].includes(data.v))return false;reset();jet=!!data.jet;comms=!!data.comms;breach=!!data.breach;armor=!!data.armor;p.maxHp=armor?6:5;p.hp=p.maxHp;intel=Array.isArray(data.intel)?data.intel.filter(i=>Number.isInteger(i)&&i>=0&&i<logs.length):[];visited={main:true,...data.visited};checkpointNum=clamp(Number(data.checkpointNum)||0,0,2);checkpoint=checkpointNum===2?{sector:'main',x:2220,y:228}:checkpointNum===1?{sector:'main',x:1390,y:228}:{sector:'main',x:90,y:228};
+ if(data.v>=4){emp=!!data.emp;switchA=!!data.switchA;switchB=!!data.switchB;reactorOff=!!data.reactorOff;sentinelDead=!!data.sentinelDead;bossDead=!!data.bossDead;
+ if(data.checkpoint&&ROOM_WIDTHS[data.checkpoint.sector])checkpoint={sector:data.checkpoint.sector,x:clamp(Number(data.checkpoint.x)||90,70,ROOM_WIDTHS[data.checkpoint.sector]-50),y:228};
+ if(data.v>=6){freightA=!!data.freightA;freightB=!!data.freightB;pumpA=!!data.pumpA;pumpB=!!data.pumpB;shelterSignal=!!data.shelterSignal;survivorsFound=!!data.survivorsFound;}
+ }p.x=checkpoint.x;p.y=checkpoint.y;p.vy=0;sector=checkpoint.sector;enem=roomEnemies[sector];camera=clamp(p.x-190,0,roomWidth()-W);bossDead=!!data.bossDead;if(data.v===3&&bossDead){checkpoint={sector:'main',x:2840,y:228};p.x=2840;camera=clamp(p.x-190,0,roomWidth()-W)}stimUsed=!!data.stimUsed;deaths=Number(data.deaths)||0;kills=Number(data.kills)||0;state='playing';saveProgress();message('MISSION RESUMED // CHECKPOINT RECOVERED',3);return true}catch(e){return false}}
+function empPulse(){if(!emp){message('EMP UNAVAILABLE // SEARCH THE BLACKSITE',2);return}if(pulseCd>0){message(`EMP RECHARGING // ${Math.ceil(pulseCd)}S`,1);return}
+ pulseCd=9;pulseFx=.48;hazardOff=5;shake=Math.max(shake,3.1);sfx('terminal',.7);puff(p.x,p.y-27,38,'#7cebdc');
+ for(const b of bullets)if(b.team===1&&Math.hypot(b.x-p.x,b.y-(p.y-22))<165)b.t=0;
+ for(const e of enem)if(e.hp>0&&(e.kind!=='warden'||bossAwake)&&(e.kind!=='sentinel'||sentinelAwake)&&Math.hypot(e.x-p.x,e.y-30-(p.y-22))<145){e.stun=2.2;e.hp-=e.kind==='sentinel'?1:2;e.hit=.4;if(e.hp<=0)kill(e)}
+ message('EMP BURST // HOSTILE SYSTEMS DISRUPTED',1.5)}
+// Phase 2 — One animation pose calculation drives the painted sprite AND the
+// movable rifle anchor, so recoil and muzzle flashes never detach during gait.
+const HERO_RUN_BOB=[0,1,0,-1,0,1,0,-1];
+const HERO_LAND_BOB=[2,3,2,0];
+const HERO_JUMP_BOB=[-2,-3,-1,-4];
+function heroPose(){
+ const moving=p.ground&&Math.abs(p.vx)>9;
+ const anim=p.hurt>.56?'hurt':p.dash>0?'dive':p.land>0?'land':!p.ground?(jet&&p.jumps>=2?'jet':'jump'):moving?'run':p.reload>0?'reload':p.fire>0?'fire':'idle';
+ const frame=anim==='run'?Math.floor((p.stride||0)*8)%8:
+   anim==='idle'?Math.floor(clock*3.5)%4:
+   anim==='reload'?Math.min(2,Math.floor((.9-p.reload)*3/.9)):
+   anim==='fire'?Math.min(2,Math.floor((.165-p.fire)*3/.165)):
+   anim==='jet'?Math.floor(clock*12)%4:
+   anim==='jump'?(p.vy< -110?0:p.vy<55?1:p.vy<245?2:3):
+   anim==='dive'?(.58-p.dash<.09?0:.58-p.dash<.20?1:.58-p.dash<.47?2:3):
+   anim==='land'?Math.min(3,Math.floor((.24-p.land)*4/.24)):
+   anim==='hurt'?Math.floor(clock*12)%3:0;
+ const anchorY=anim==='run'?HERO_RUN_BOB[frame]:
+   anim==='idle'?[0,0,-1,0][frame]:
+   anim==='jump'||anim==='jet'?HERO_JUMP_BOB[frame]:
+   anim==='land'?HERO_LAND_BOB[frame]:0;
+ return {anim,frame,anchorY};
+}
+// Shared rifle geometry: all aiming, projectile origins, and muzzle flashes derive
+// from the visible gun artwork. Coordinates are in 480x270 game-world pixels.
+const RIFLE_ART={right:{pivotX:43,pivotY:28,tipX:71,tipY:29},left:{pivotX:40,pivotY:28,tipX:12,tipY:29}};
+function rifleGeometry(){
+  const baseX=p.x,baseY=p.y-44;
+  let dx=p.face,dy=0;
+  const mouseAim=cursorAiming();
+  if(mouseAim){dx=mouseX+camera-baseX;dy=mouseY-baseY;
+    if(Math.hypot(dx,dy)<8){dx=p.face;dy=0}}
+  else if(padAim&&Math.hypot(padAim.x,padAim.y)>.15){dx=padAim.x;dy=padAim.y}
+  const length=Math.hypot(dx,dy)||1,ux=dx/length,uy=dy/length;
+  const facing=ux<-.001?-1:ux>.001?1:p.face;
+  const artPos=facing>0?RIFLE_ART.right:RIFLE_ART.left;
+  const theta=Math.atan2(uy,ux),rotation=theta-(facing>0?0:Math.PI);
+  const cos=Math.cos(rotation),sin=Math.sin(rotation);
+  // 84x72 sprite is placed at (p.x-42,p.y-72). Flipped frames retain
+  // the same local alignment, so use their own pivot/exit coordinates.
+  const recoil=p.fire>0?1.5*Math.min(1,p.fire/.165):0;
+  const stance=heroPose();
+  const px=p.x-42+artPos.pivotX-recoil*ux;
+  const py=p.y-72+artPos.pivotY+stance.anchorY-recoil*uy;
+  const localDX=artPos.tipX-artPos.pivotX,localDY=artPos.tipY-artPos.pivotY;
+  const muzzleX=px+cos*localDX-sin*localDY;
+  const muzzleY=py+sin*localDX+cos*localDY;
+  return {facing,theta,rotation,ux,uy,pivotX:px,pivotY:py,
+          muzzleX,muzzleY,artPivotX:artPos.pivotX,artPivotY:artPos.pivotY};
+}
+function shoot(){
+ if(p.fire>0||p.reload>0||p.dash>.05)return;
+ if(!p.ammo){p.reload=.9;message('RELOADING...',.8);sfx('reload',.35);return}
+ p.ammo--;p.fire=.165;
+ const gun=rifleGeometry();if(p.dash<=0)p.face=gun.facing;
+ let dx=gun.ux,dy=gun.uy;
+ // When mouse aiming, the shot intersects the actual cursor from the muzzle.
+ if(cursorAiming()){
+    const tx=mouseX+camera-gun.muzzleX,ty=mouseY-gun.muzzleY;
+    const mag=Math.hypot(tx,ty);if(mag>3){dx=tx/mag;dy=ty/mag}
+ }
+ bullets.push({x:gun.muzzleX,y:gun.muzzleY,vx:dx*460,vy:dy*460,team:0,t:1.12});
+ puff(gun.muzzleX,gun.muzzleY,5,'#ffdd55');
+ shake=Math.max(shake,.7);sfx('rifle',.32)
+}
+function interact(){for(let i=0;i<logs.length;i++){const l=logs[i];if(l.room!==sector)continue;if(!intel.includes(i)&&nearby(l.x,l.y,56)){intel.push(i);saveProgress();sfx('terminal',.35);puff(l.x,l.y,12,'#ffdc54');say([[l.title,l.a,l.b]]);return}}
+if(sector==='blacksite'){
+ if(nearby(67,205,65)){travel('main',3020,228);return}
+ if(!switchA&&nearby(451,151,68)){switchA=true;saveProgress();sfx('terminal',.6);say([['POWER JUNCTION ALPHA // ONLINE','ONE AUXILIARY CIRCUIT RESTORED.','FIND THE REMAINING JUNCTION DEEPER INSIDE.']]);return}
+ if(!emp&&nearby(850,154,66)){emp=true;saveProgress();sfx('pickup',.8);puff(850,154,31,'#86f5df');say([['EMP DISRUPTOR // RECOVERED','PRESS G FOR AN AREA ELECTROMAGNETIC PULSE.','STUNS AUTOMATONS AND CLEARS HOSTILE FIRE.']]);return}
+ if(!switchB&&nearby(1339,156,66)){if(!emp){message('EMP DISRUPTOR REQUIRED // ACCESS DENIED',2.1);return}switchB=true;saveProgress();sfx('terminal',.7);say([['POWER JUNCTION BETA // ONLINE','BLACKSITE REACTOR DOOR UNSEALED.','RETURN TO THE EASTERN LIFT.']]);return}
+ if(nearby(1555,202,65)){if(!switchA||!switchB){message('REACTOR LOCKED // TWO POWER JUNCTIONS',2.1);return}travel('reactor',86,228);say([['REACTOR LEVEL // SECURITY RED','THE GUARDIAN IS POWERED BY A COOLANT CORE.','DISABLE ITS FEED BEFORE YOU ATTACK.']]);return}
+ message('LOCATE BOTH JUNCTIONS AND THE EMP DISRUPTOR',1.3);return}
+ if(sector==='transit'){
+ if(nearby(72,205,63)){travel('reactor',1092,228);return}
+ if(!freightA&&nearby(645,174,75)){freightA=true;saveProgress();sfx('terminal',.65);puff(645,174,17,'#76dbcf');say([['FREIGHT NODE ALPHA // ONLINE','THE LOWER TRACK RECEIVES POWER.','FIND NODE BETA TO OPEN THE PUMPWORKS.']]);return}
+ if(!freightB&&nearby(1234,150,82)){freightB=true;saveProgress();sfx('terminal',.65);puff(1234,150,17,'#76dbcf');say([['FREIGHT NODE BETA // ONLINE','THE PUMP STATION IS NOW ACCESSIBLE.','FOLLOW THE FRESH AIR TO THE SHELTER.']]);return}
+ if(nearby(1772,204,68)){if(!freightA||!freightB){message('PUMPWORKS SEALED // POWER TWO FREIGHT NODES',2);return}travel('pumpworks',75,228);say([['PUMPWORKS // FLOOD ALERT','THE WATER IS ELECTRIFIED. JUMP CLEAR OF IT.','STABILIZE BOTH PUMPS TO REACH SHELTER TWELVE.']]);return}
+ message('RESTORE FREIGHT POWER // SEARCH FOR TWO NODES',1.6);return}
+ if(sector==='pumpworks'){
+ if(nearby(72,205,65)){travel('transit',1742,228);return}
+ if(!pumpA&&nearby(575,171,78)){pumpA=true;saveProgress();sfx('terminal',.65);puff(575,171,24,'#65bbdb');say([['PUMP ALPHA // STABILIZED','FIRST FLOOD CHANNEL DISCHARGED.','WATER PRESSURE IS RISING IN THE SHELTER.']]);return}
+ if(!pumpB&&nearby(1050,173,75)){pumpB=true;saveProgress();sfx('terminal',.65);puff(1050,173,24,'#65bbdb');say([['PUMP BETA // STABILIZED','ELECTRICAL LEAK IS CONTAINED.','LIFE SUPPORT ONLINE. OPEN THE SHELTER DOOR.']]);return}
+ if(nearby(1456,203,67)){if(!pumpA||!pumpB){message('SHELTER LOCKED // BOTH PUMPS REQUIRED',2);return}travel('refuge',76,228);say([['SHELTER TWELVE // SECURE FREQUENCY','WE ARE ALIVE. BUT THE DOORS ARE SEALED.','THEIR COMMAND NODE IS IN THE EAST WING.'],['HELLDIVER // FIELD LOG 014','THESE ARE OUR CITIZENS. WE ARE NOT LEAVING.','ESTABLISH DIRECT CONTACT WITH THE SHELTER.']]);return}
+ message('STABILIZE BOTH PUMP SYSTEMS',1.5);return}
+ if(sector==='refuge'){
+ if(nearby(74,204,66)){travel('pumpworks',1431,228);return}
+ if(!shelterSignal&&nearby(932,164,85)){shelterSignal=true;saveProgress();sfx('terminal',.6);puff(932,165,24,'#95f1af');say([['SHELTER COMMS // ONLINE','AUTOMATON SECURITY HAS BEEN CUT OFF.','THE CIVILIAN DOOR CAN NOW BE RELEASED.'],['UNKNOWN TRANSMISSION // SHELTER 12','IS THAT... A HELLDIVER?','PLEASE TELL US YOU CAME TO HELP.']]);return}
+ if(nearby(1304,206,73)){if(!shelterSignal){message('CIVILIAN DOOR SEALED // RESTORE LOCAL COMMS',2);return}
+ if(!survivorsFound){survivorsFound=true;checkpoint={sector:'refuge',x:1240,y:228};saveProgress();sfx('pickup',.8);say([['SURVIVOR // SHELTER TWELVE','WE WERE TOLD SUPER EARTH HAD ABANDONED US.','WE NEVER STOPPED LISTENING FOR YOUR BOOTS.'],['HELLDIVER // FIELD LOG 015','FOURTEEN SURVIVORS. SIX OF THEM CHILDREN.','EXTRACTION WILL HAPPEN. I GIVE MY WORD.'],['MISSION CONTROL // UNAUTHORIZED','YOUR ORDER IS TO DESTROY THE RECORDS AND WITHDRAW.','DISENGAGE FROM THE SHELTER. IMMEDIATELY.'],['HELLDIVER // SECURE CHANNEL','NEGATIVE. THESE PEOPLE ARE THE MISSION.','SENDING OUR EVIDENCE TO EVERY DESTROYER.'],['ACT III // THE SURVIVORS BELOW','SHELTER TWELVE SECURED. TRANSMISSION RELEASED.','LIBERTY IS A PROMISE WE HAVE TO KEEP.']],'victory');return}
+ message('SHELTER SECURED // SURVIVORS EXTRACTING',2);return}
+ message('SECURE THE EAST WING // FIND SHELTER COMMS',1.6);return}
+ if(sector==='reactor'){
+  if(sentinelDead&&nearby(1122,202,70)){travel('transit',76,228);say([['ACT III // FREIGHT CONDUIT 09','A TUNNEL BUILT FOR EVACUATION, THEN SEALED.','RESTORE THE FREIGHT NODES AND FIND THE SURVIVORS.']]);return}
+  if(nearby(67,205,65)){travel('blacksite',1535,228);return}
+ if(!reactorOff&&nearby(506,144,70)){reactorOff=true;saveProgress();sfx('terminal',.7);puff(506,143,32,'#ffce57');say([['COOLANT REGULATOR // DISABLED','GUARDIAN SHIELDS COLLAPSING.','ADVANCE TO THE REACTOR SENTINEL.']]);return}
+ message(reactorOff?'PUSH FORWARD // DESTROY THE SENTINEL':'DISABLE THE COOLANT REGULATOR',1.3);return}
+ if(sector==='sublevel'){if(nearby(67,205,65)){travel('main',1490,178);message('RETURNED // DELTA-9 UPLINK',2.2);return}if(!breach&&nearby(948,156,64)){breach=true;saveProgress();sfx('pickup',.7);puff(948,156,30,'#ffca2c');say([['INDUSTRIAL ARC CUTTER RECOVERED','SEVERED BULKHEADS CAN NOW BE OPENED.','REVISIT THE SEALED COLONY ARCHIVE.']]);return}message('EXPLORE THE MAINTENANCE WORKS',1.2);return}
+if(sector==='archive'){if(nearby(66,205,65)){travel('main',596,164);return}if(!armor&&nearby(610,172,65)){armor=true;p.maxHp=6;p.hp=6;saveProgress();sfx('pickup',.7);puff(610,172,30,'#6fe8cf');say([['SUPER EARTH ARMORY // RECOVERED','REINFORCED PLATING INCREASES MAX HEALTH.','THE ARCHIVE LOGS HINT AT SABOTAGE.']]);return}message('NO FURTHER EQUIPMENT DETECTED',1);return}
+if(bossDead&&nearby(3025,203,67)){travel('blacksite',84,228);say([['BLACKSITE ZERO // SUBSURFACE ACCESS','NO SUPER EARTH MARKINGS. NO EVACUATION SIGNS.','RESTORE BOTH POWER JUNCTIONS TO DESCEND.']]);return}
+ if(jet&&nearby(1490,154,65)){travel('sublevel',67,228);message('MAINTENANCE WORKS // SUBLEVEL 06',2.5);return}
+if(nearby(596,141,65)){if(!breach){message('BULKHEAD SEALED // ARC CUTTER REQUIRED',3);return}travel('archive',67,228);message('HIDDEN ARCHIVE // SECURITY BYPASSED',2.5);return}
+if(!jet&&nearby(1136,149)){jet=true;saveProgress();sfx('pickup',.7);puff(1136,143,22,'#ffd21d');say([['FIELD EQUIPMENT RECOVERED','EXPERIMENTAL JUMP-JET THRUSTERS ONLINE.','PRESS JUMP AGAIN WHILE AIRBORNE.']]);return}if(!comms&&nearby(1708,129)){comms=true;saveProgress();sfx('terminal',.6);puff(1708,129,24,'#ffd21d');say([['RELAY DELTA-9 // RECONNECTED','SES JUDGMENT OF DAWN HAS YOUR SIGNAL.','ORBITAL FIRE SUPPORT RESTORED.'],['MISSION CONTROL','EASTERN SECURITY GATE UNLOCKED.','DESTROY THE WARDEN AND SECURE THE SITE.'],['STRATAGEM UNLOCKED','PRESS Q, THEN: UP  RIGHT  DOWN  UP.','DIRECT AN ORBITAL STRIKE IN FRONT OF YOU.']]);return}message('NOTHING TO INTERACT WITH',1)}
+function hasLineOfSight(ax,ay,bx,by){const length=Math.hypot(bx-ax,by-ay);const steps=Math.max(2,Math.ceil(length/11));for(let j=1;j<steps;j++){const m=j/steps,x=ax+(bx-ax)*m,y=ay+(by-ay)*m;if(worldSolids().some(s=>inside(x,y,s)))return false}return true}
+function enemyShoot(e){
+ if(e.unit==='berserker')return; // Chainsaw class attacks in close quarters, not with laser rifles.
+ const heavy=['warden','sentinel'].includes(e.kind),sent=e.kind==='sentinel',fly=e.kind==='drone',phase2=heavy&&e.hp/e.max<.5;
+ const prof=automatonSize(e);const x=e.x+e.dir*(heavy?45:fly?18:e.kind==='turret'?22:22*prof.scale),y=e.y-(fly?0:heavy?60:e.kind==='turret'?27:prof.muzzle);
+ const aimX=e.aimX??p.x,aimY=e.aimY??p.y-24;const angle=Math.atan2(aimY-y,aimX-x);
+ if(sent){const spread=phase2?[-.48,-.24,0,.24,.48]:[-.26,0,.26];for(const off of spread){bullets.push({x,y,vx:Math.cos(angle+off)*(phase2?225:206),vy:Math.sin(angle+off)*(phase2?225:206),team:1,t:3})}puff(x,y,12,'#ff6d4f')}
+ else if(e.unit==='rocket_devastator'){bullets.push({x,y,vx:Math.cos(angle)*150,vy:Math.sin(angle)*150,team:1,t:3.1,rocket:true});puff(x,y,8,'#ff734e')}
+ else if(fly){bullets.push({x,y,vx:Math.cos(angle)*180,vy:Math.sin(angle)*180,team:1,t:2.9});puff(x,y,5,'#78d8ce')}
+ else if(heavy&&phase2){for(const off of [-.1,.1])bullets.push({x,y,vx:Math.cos(angle+off)*275,vy:Math.sin(angle+off)*275,team:1,t:2.8});puff(x,y,8,'#ff8d4f')}
+ else{bullets.push({x,y,vx:Math.cos(angle)*(heavy?265:180),vy:Math.sin(angle)*(heavy?265:180),team:1,t:2.8});puff(x,y,3,'#ff6d4f')}
+ if(heavy)shake=Math.max(shake,1.5);
+}
+function update(dt){
+clock+=dt;dialogAge+=state==='dialogue'?dt:0;adaptiveMusic(dt);
+if(state==='playing'&&mapOpen){if(tap('map')||isPressed('escape','p')||padPressed.has('pause'))mapOpen=false;pressed.clear();return}
+if(state==='title'&&isPressed('c')){if(continueProgress()){confirmNewMission=false;menuFocus=0;pressed.clear();return}}
+if(state==='title'&&confirmNewMission&&isPressed('escape')){menuAction('cancel-new');pressed.clear();return}
+if(['title','pause','victory'].includes(state)){
+ if(isPressed('arrowdown','s')||padPressed.has('down')){menuNavigate(1);pressed.clear();return}
+ if(isPressed('arrowup','w')||padPressed.has('up')){menuNavigate(-1);pressed.clear();return}
+ if(isPressed('enter')||padPressed.has('confirm')){const item=menuItems()[menuFocus]||menuItems()[0];if(item)menuAction(item.action);pressed.clear();return}
+}
+if(state==='dialogue'&&(isPressed('enter')||padPressed.has('confirm'))){page++;dialogAge=0;sfx('radio_chirp',.18);if(page>=dialog.length)state=resume;pressed.clear();return}
+if(isPressed('escape','p')||padPressed.has('pause')){if(state==='playing'){state='pause';menuFocus=0;menuTouched=false;pressed.clear();return}else if(state==='pause'){state='playing';pressed.clear();return}}
+if(state!=='playing'){pressed.clear();return}
+worldTime+=dt;
+p.fire=Math.max(0,p.fire-dt);p.land=Math.max(0,p.land-dt);p.hurt=Math.max(0,p.hurt-dt);p.dash=Math.max(0,p.dash-dt);p.dashCd=Math.max(0,p.dashCd-dt);stratCd=Math.max(0,stratCd-dt);pulseCd=Math.max(0,pulseCd-dt);pulseFx=Math.max(0,pulseFx-dt);hazardOff=Math.max(0,hazardOff-dt);notifyCd=Math.max(0,notifyCd-dt);tutorial=Math.max(0,tutorial-dt);flash=Math.max(0,flash-dt*3);shake=Math.max(0,shake-dt*13);
+if(p.reload>0){p.reload=Math.max(0,p.reload-dt);if(!p.reload){p.ammo=18;sfx('pickup',.1)}}
+if(tap('map'))mapOpen=!mapOpen;if(tap('pulse')&&!stratMode)empPulse();
+if(tap('stratagem')&&comms){if(stratMode)stratMode=false;else if(stratCd===0&&!orbital){stratMode=true;stratProg=0;message('ORBITAL STRIKE // INPUT DIRECTIONAL CODE',2)}}
+if(stratMode){const direction=(isPressed('arrowup','w')||padPressed.has('up')?'up':isPressed('arrowright','d')||padPressed.has('right')?'right':isPressed('arrowdown','s')||padPressed.has('down')?'down':isPressed('arrowleft','a')||padPressed.has('left')?'left':null);if(direction){if(direction===code[stratProg]){stratProg++;sfx('terminal',.18);if(stratProg===code.length){stratMode=false;stratCd=11;orbital={x:clamp(p.x+p.face*146,75,roomWidth()-75),t:.95};message('ORBITAL STRIKE INBOUND',1.4)}}else{stratProg=0;message('INVALID CODE // TRY AGAIN',1);sfx('hurt',.15)}}}
+else{
+const dir=(dirDown('moveLeft','arrowleft')?-1:0)+(dirDown('moveRight','arrowright')?1:0);if(dir&&!cursorAiming()&&!padAim)p.face=Math.sign(dir);
+if(p.dash<=0){
+ p.vx=dir*143;
+ if(tap('dive')&&p.dashCd<=0){
+  p.dash=.58;p.dashCd=1.24;p.diveDir=p.face;p.diveLaunched=false;
+  p.vx=p.diveDir*42;puff(p.x,p.y-3,5,'#bba15a');
+ }
+}else{
+ const diveAge=.58-p.dash;
+ // Crouch -> airborne launch -> extended horizontal travel -> recovery.
+ if(diveAge<.09)p.vx=p.diveDir*42;
+ else{
+  if(!p.diveLaunched){p.diveLaunched=true;p.vy=Math.min(p.vy,-164);p.ground=false;p.jumps=Math.max(p.jumps,1);puff(p.x,p.y-8,10,'#a69b9c')}
+  p.vx=p.diveDir*(diveAge<.37?294:diveAge<.48?202:78);
+ }
+ p.face=p.diveDir;
+}
+if(p.dash<=0&&tap('jump')){if(p.ground){p.vy=-342;p.ground=false;p.jumps=1;sfx('jump',.4);puff(p.x,p.y,5,'#8c7797')}else if(jet&&p.jumps<2){p.vy=-300;p.jumps=2;sfx('jump',.6);puff(p.x,p.y-5,12,'#ffd12a')}}
+p.vy=Math.min(600,p.vy+740*dt);
+const oldX=p.x;p.x+=p.vx*dt;for(const b of worldSolids()){if(b[3]<=15)continue; // ledges are jump-through, never invisible side walls
+ if(overlaps(hitbox(),b)){if(p.vx>0)p.x=b[0]-playerDimensions().w;else if(p.vx<0)p.x=b[0]+b[2]+playerDimensions().w}}p.x=clamp(p.x,14,roomWidth()-14);if(p.ground&&Math.abs(p.x-oldX)>0)p.stride=((p.stride||0)+Math.abs(p.x-oldX)/90)%1;
+const oldY=p.y,wasGround=p.ground,fallSpeed=p.vy;p.y+=p.vy*dt;p.ground=false;for(const b of worldSolids()){if(!overlaps(hitbox(),b))continue;if(p.vy>=0&&oldY<=b[1]+6){p.y=b[1];p.vy=0;p.ground=true;p.jumps=0}else if(p.vy<0&&b[3]>15&&oldY-playerDimensions().h>=b[1]+b[3]-6){p.y=b[1]+b[3]+playerDimensions().h;p.vy=0}}
+if(p.ground&&!wasGround&&fallSpeed>70){p.land=.24;puff(p.x,p.y-2,Math.min(11,Math.floor(fallSpeed/50)),'#99869e');}if(p.ground&&Math.abs(p.vx)>15&&Math.floor(clock*15)!==Math.floor((clock-dt)*15))puff(p.x-p.face*7,p.y-1,2,'#897789');if(p.y>325)die();
+if(tap('interact'))interact();if(tap('reload')&&p.ammo<18&&p.reload===0){p.reload=.9;message('RELOADING...',.8);sfx('reload',.35)}
+if(down('fire')||mouseDown)shoot();
+}
+for(const e of enem){if(e.hp<=0||(e.kind==='warden'&&!bossAwake)||(e.kind==='sentinel'&&!sentinelAwake))continue;
+ let dx=p.x-e.x,dist=Math.abs(dx),heavy=['warden','sentinel'].includes(e.kind),fly=e.kind==='drone';
+ e.stun=Math.max(0,(e.stun||0)-dt);e.hit=Math.max(0,(e.hit||0)-dt);e.cd-=dt;
+ if(e.stun>0){e.telegraph=0;e.hit=.13;continue}
+ const eyeY=e.y-(fly?0:heavy?61:e.kind==='turret'?29:automatonSize(e).eye),targetY=p.y-24;
+ const visible=dist<(heavy?410:290)&&Math.abs(targetY-eyeY)<165&&hasLineOfSight(e.x,eyeY,p.x,targetY);
+ e.alert=Math.max(0,(e.alert||0)-dt);if(visible){e.alert=3.1;e.lastX=p.x}
+ if(e.kind==='drone'){e.x=clamp(e.x+e.dir*e.v*dt,e.l,e.r);if(e.x===e.l||e.x===e.r)e.dir*=-1;e.y=e.homeY+Math.sin(clock*2.3+e.phase)*9}
+ else if(e.kind==='walker'){
+  if(e.unit==='berserker'&&e.alert>0){const toward=Math.sign((e.lastX??p.x)-e.x)||e.dir;e.dir=toward;if(dist>24)e.x=clamp(e.x+toward*e.v*1.8*dt,e.l,e.r);}
+  else if(e.alert>0){const target=e.lastX??p.x;const toward=Math.sign(target-e.x)||e.dir;e.dir=toward;
+   if(Math.abs(target-e.x)>70)e.x=clamp(e.x+toward*e.v*1.2*dt,e.l,e.r);
+   else if(visible&&dist<52)e.x=clamp(e.x-toward*e.v*.43*dt,e.l,e.r);
+  }else{let next=e.x+e.dir*e.v*.75*dt;if(next<e.l||next>e.r)e.dir*=-1;else e.x=next}
+ }else e.dir=Math.sign(dx)||1;
+ if(e.telegraph>0){e.telegraph-=dt;if(e.telegraph<=0){enemyShoot(e);e.telegraph=0;const phase2=heavy&&e.hp/e.max<.5;e.cd=(e.kind==='sentinel'?(phase2?.92:1.32):heavy?(phase2?.8:1.13):fly?1.45:e.kind==='turret'?1.4:1.55)+Math.random()*.22}}
+ else if(visible&&e.cd<=0&&e.unit!=='berserker'){e.telegraph=heavy?.67:fly?.4:e.kind==='turret'?.52:.43;e.aimX=p.x+clamp(p.vx*.16,-24,24);e.aimY=p.y-24; if(heavy)sfx('enemy_warning',.22)}
+ if((e.kind==='walker'&&dist<automatonSize(e).reach&&Math.abs(p.y-e.y)<37)||(heavy&&dist<55&&Math.abs(p.y-e.y)<68))hurt(1)
+}
+for(const b of bullets){b.x+=b.vx*dt;b.y+=(b.vy||0)*dt;b.t-=dt;if(b.x<0||b.x>roomWidth()||b.y>270||b.y<0)b.t=0;if(b.t<=0)continue;for(const r of worldSolids())if(inside(b.x,b.y,r)){b.t=0;break}if(b.t<=0)continue;
+if(b.team===1){if(inside(b.x,b.y,hitbox())){hurt(1);b.t=0}}else for(const e of enem){if(e.hp<=0||(e.kind==='warden'&&!bossAwake)||(e.kind==='sentinel'&&!sentinelAwake))continue;const prof=automatonSize(e);let w=['warden','sentinel'].includes(e.kind)?43:e.kind==='drone'?21:e.kind==='turret'?22:prof.hitW,h=['warden','sentinel'].includes(e.kind)?92:e.kind==='drone'?37:e.kind==='turret'?43:prof.hitH;if(inside(b.x,b.y,[e.x-w,e.y-h,w*2,h])){e.hp--;b.t=0;puff(b.x,b.y,5,'#ff694f');e.hit=.16;shake=Math.max(shake,1.1);if(e.hp<=0)kill(e);break}}}bullets=bullets.filter(b=>b.t>0);
+for(const z of particles){z.x+=z.vx*dt;z.y+=z.vy*dt;z.vy+=140*dt;z.t-=dt}particles=particles.filter(z=>z.t>0);
+if(sector==='main'&&checkpointNum<1&&p.x>1380){checkpointNum=1;checkpoint={sector:'main',x:1390,y:228};saveProgress();message('CHECKPOINT SYNCED // REFINERY',2.4);sfx('pickup',.2)}
+if(sector==='main'&&checkpointNum<2&&p.x>2205){checkpointNum=2;checkpoint={sector:'main',x:2220,y:228};saveProgress();message('CHECKPOINT SYNCED // SECURITY PERIMETER',2.4);sfx('pickup',.2)}
+if(sector==='main'&&!bossAwake&&!bossDead&&comms&&p.x>2605){bossAwake=true;say([['AUTOMATON COMMAND LINK','UNAUTHORIZED LIFEFORM DETECTED.','WARDEN UNIT: EXTERMINATION PROTOCOL.']])}
+if(sector==='reactor'&&!sentinelAwake&&reactorOff&&p.x>840&&!sentinelDead){sentinelAwake=true;say([['REACTOR SENTINEL // COMMAND LINK','UNREGISTERED OPERATOR DETECTED.','PURGE ALL INTRUDERS.']]);}
+ if(sector==='blacksite'&&hazardOff===0){for(const x of [612,1110])if(Math.abs(p.x-x)<9&&p.y>143){hurt(1);}}
+ if(orbital){orbital.t-=dt;if(orbital.t<0){shake=Math.max(shake,8);flash=.86;sfx('explosion',.95);puff(orbital.x,160,52,'#ffbd38');for(const e of enem)if(e.hp>0&&(e.kind!=='warden'||bossAwake)&&(e.kind!=='sentinel'||sentinelAwake)&&Math.abs(e.x-orbital.x)<111){e.hp-=8;if(e.hp<=0)kill(e)}if(Math.abs(p.x-orbital.x)<54)hurt(1);orbital=null}}
+if(sector==='pumpworks'){
+  for(const [a,b,poweredDown] of [[420,485,pumpA],[835,900,pumpB],[1150,1210,pumpB]]){
+   if(!poweredDown&&p.x>a+4&&p.x<b-4&&p.y>209&&Math.floor(clock*2.1)!==Math.floor((clock-dt)*2.1)){
+    hurt(1);message('ELECTRIFIED FLOOD // GET TO HIGH GROUND',1.5)
+   }
+  }
+ }
+ if(sector==='main'&&!stimUsed&&p.hp<p.maxHp&&nearby(608,147,32)){stimUsed=true;p.hp=Math.min(p.maxHp,p.hp+2);saveProgress();message('FIELD STIM // +2 HEALTH',1.4);sfx('pickup',.45)}
+camera=clamp(p.x-190,0,roomWidth()-W);
+pressed.clear();
+}
+function onPointer(e){
+ const r=canvas.getBoundingClientRect();
+ mouseX=clamp((e.clientX-r.left)/r.width*W,0,W);
+ mouseY=clamp((e.clientY-r.top)/r.height*H,0,H);
+ mouseSeen=clock+4;
+ // Touch uses a separate virtual stick; only a real pointing device can hover-aim.
+ if(e.pointerType!=='touch')mouseAimHover=true;
+}
+canvas.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')onPointer(e)});
+canvas.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')mouseAimHover=false});
+canvas.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')mouseAimHover=false});
+canvas.addEventListener('pointermove',e=>{onPointer(e);if(['title','pause','victory'].includes(state)&&controlsPanel.hidden){const item=menuPickAt(mouseX,mouseY);if(item){menuFocus=menuItems().findIndex(it=>it.action===item.action)}}});
+canvas.addEventListener('pointerdown',e=>{if(e.button!==0||!controlsPanel.hidden)return;onPointer(e);if(!musicStarted&&musicOn)startMusic();
+ if(['title','pause','victory'].includes(state)){const item=menuPickAt(mouseX,mouseY);if(item)menuAction(item.action);canvas.focus();return}
+ if(state!=='playing'){canvas.focus();return}
+ mouseDown=true;canvas.focus()});window.addEventListener('pointerup',()=>mouseDown=false);
+window.addEventListener('keydown',e=>{if(!musicStarted&&musicOn)startMusic();const k=e.key.toLowerCase();if(bindingCapture){e.preventDefault();if(k!=='escape'&&k!=='enter'&&k!=='tab'){bindings[bindingCapture]=k;try{localStorage.setItem('bel_control_map_v2',JSON.stringify(bindings))}catch(x){}}bindingCapture=null;showBindings();return}if(!controlsPanel.hidden){if(k==='escape'){setPanel(false);e.preventDefault()}return}if([' ','arrowleft','arrowright','arrowup','arrowdown'].includes(k))e.preventDefault();if(!keys.has(k))pressed.add(k);keys.add(k)});
+
+window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();pressed.clear();mouseDown=false;mouseAimHover=false});
+const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))};
+function text(t,x,y,size=10,col='#f2dfbb',align='left'){c.textAlign=align;c.textBaseline='alphabetic';c.font=`bold ${size}px monospace`;c.fillStyle=col;c.fillText(t,Math.floor(x),Math.floor(y))}
+function image(name,x,y,w,h){const im=art[name];if(!im||!im.complete||!im.naturalWidth)return;c.drawImage(im,Math.floor(x),Math.floor(y),w||im.width,h||im.height)}
+function layer(name,factor){const im=art[name];if(!im?.naturalWidth)return;let x=-Math.floor((camera*factor)%im.width);c.drawImage(im,x,0);if(x+im.width<W)c.drawImage(im,x+im.width,0)}
+// PHASE 1 // Unified visual language: the distant scene, playable metalwork,
+// interactable machinery, and physical hazards always occupy distinct value ranges.
+// All eight sectors share the same semantic colors, but retain their own atmosphere.
+const VISUAL_STYLES={
+ main:     {haze:'#1b1429',far:'#201c33',mid:'#30253e',near:'#382b45',glow:'#a17d81',floor:'#191621',cap:'#5d505e',rim:'#f1c779',trim:'#9e8c9d',signal:'#ffce55',clear:'#8ce0c6',danger:'#ff7253'},
+ sublevel: {haze:'#1a1727',far:'#232130',mid:'#332939',near:'#453243',glow:'#aa8079',floor:'#1a1822',cap:'#62505b',rim:'#efbd7c',trim:'#9e8699',signal:'#ffd47a',clear:'#8ce0c6',danger:'#ff7558'},
+ archive:  {haze:'#101c28',far:'#172d37',mid:'#223d48',near:'#30464f',glow:'#5b9da2',floor:'#162129',cap:'#3f6571',rim:'#97d5df',trim:'#80adb2',signal:'#ffd26a',clear:'#8ee7cf',danger:'#ff825d'},
+ blacksite:{haze:'#151521',far:'#22232f',mid:'#2f343b',near:'#363943',glow:'#887e90',floor:'#18171f',cap:'#5a555e',rim:'#e0b1a3',trim:'#918b9a',signal:'#ffd26d',clear:'#8fe2cf',danger:'#ff6e58'},
+ reactor:  {haze:'#24131b',far:'#342027',mid:'#442a31',near:'#503236',glow:'#ac5b49',floor:'#231a22',cap:'#715359',rim:'#ffba83',trim:'#b88e88',signal:'#ffd16a',clear:'#8fe2cf',danger:'#ff7253'},
+ transit:  {haze:'#0e1c26',far:'#172b35',mid:'#203946',near:'#2c4855',glow:'#6b9da7',floor:'#17222a',cap:'#436371',rim:'#a4d9d5',trim:'#82aab9',signal:'#ffdb78',clear:'#8ee2c7',danger:'#ff795e'},
+ pumpworks:{haze:'#0b202d',far:'#12303d',mid:'#194354',near:'#275263',glow:'#53aabd',floor:'#12232e',cap:'#32657b',rim:'#9be5ed',trim:'#77bbcd',signal:'#ffdc72',clear:'#83e2c3',danger:'#ffbf54'},
+ refuge:   {haze:'#13231f',far:'#18352f',mid:'#23473d',near:'#345449',glow:'#75b4a4',floor:'#172720',cap:'#416b5e',rim:'#b4dfb5',trim:'#8bb7a0',signal:'#ffda79',clear:'#91e6b3',danger:'#ff735c'}
+};
+function visualStyle(){return VISUAL_STYLES[sector]||VISUAL_STYLES.main}
+// All decorative geometry is rendered before the gameplay plane. The separation
+// strip stops dense scene art from making the platform edge visually disappear.
+function gameplayDepthMatte(){
+ const st=visualStyle();
+ const fade=c.createLinearGradient(0,145,0,238);
+ fade.addColorStop(0,'rgba(8,9,18,0)');
+ fade.addColorStop(.70,'rgba(8,9,18,.07)');
+ fade.addColorStop(1,'rgba(7,7,13,.25)');
+ c.fillStyle=fade;c.fillRect(0,145,W,93);
+ rect(0,224,W,4,st.haze+'88');
+}
+// v1.0.9: restore room readability by separating scenic art into clearer layers.
+// Background concept art stays atmospheric, while collision surfaces and interactables
+// remain high-contrast and unmistakably foreground gameplay elements.
+function backdropHighRes(){
+  c.setTransform(1,0,0,1,0,0);
+  c.fillStyle='#100b20';c.fillRect(0,0,960,540);
+  if(sector==='main'){
+    const sky=art.sky;
+    if(sky?.naturalWidth)c.drawImage(sky,0,0,960,540);
+  }else{
+    const name=`${sector}_concept_hd`,im=art[name];
+    if(im?.naturalWidth){
+      c.save();
+      c.globalAlpha=['transit','pumpworks','refuge'].includes(sector)?.72:sector==='archive'?.59:sector==='sublevel'?.55:sector==='reactor'?.49:.47;
+      c.drawImage(im,0,0,960,540);
+      c.restore();
+    }
+  }
+  const fog=c.createLinearGradient(0,0,0,540);
+  fog.addColorStop(0,'rgba(12,9,20,.10)');
+  fog.addColorStop(.62,'rgba(16,15,24,.04)');
+  fog.addColorStop(1,'rgba(7,8,14,.22)');
+  c.fillStyle=fog;c.fillRect(0,0,960,540);
+  c.setTransform(2,0,0,2,0,0);
+}
+// Distant city and machinery geometry: deliberately atmospheric and always behind
+// platforms, enemies, projectiles and the player. Slow parallax never draws over gameplay.
+function depthHash(n){let x=Math.sin(n*127.1+sector.length*91.3)*43758.5453;return x-Math.floor(x)}
+function dynamicBackdrop(){
+ const st=visualStyle();
+ const hues=[st.far,st.mid,st.near];
+ const glows=[st.glow,st.trim];
+ const cold=['archive','blacksite','transit','pumpworks','refuge'].includes(sector);
+ // Stable structures in world coordinates produce varied silhouettes without scrolling seams.
+ for(let plane=0;plane<3;plane++){
+  const f=[.055,.12,.22][plane],pitch=[92,116,154][plane];
+  const start=Math.floor((camera*f-180)/pitch)-1;
+  const end=Math.ceil((camera*f+W+180)/pitch)+1;
+  for(let i=start;i<=end;i++){
+   const n=i+plane*127, jitter=depthHash(n*3),tw=depthHash(n*5+7);
+   const x=Math.round(i*pitch-camera*f+tw*19),bw=Math.round(pitch*(.43+.36*jitter));
+   const high=Math.round(65+depthHash(n*11+9)*80-plane*8),top=Math.round(211-high);
+   rect(x,top,bw,high,hues[plane]);
+   rect(x+3,top+4,Math.max(1,bw-6),2,glows[plane]+'25');
+   for(let row=0;row<5;row++){
+     const wy=top+13+row*15;
+     if(wy>206)break;
+     for(let col=0;col<Math.min(4,Math.floor(bw/17));col++){
+       const wx=x+8+col*16;
+       if(depthHash(n*37+row*9+col*13)>.51){
+         const glow=.20+.26*Math.sin(clock*.6+n+col*1.9+row);
+         rect(wx,wy,4,3,glows[(row+col)%2]+Math.round(15+glow*55).toString(16).padStart(2,'0'));
+       }
+     }
+   }
+   // Vary the rooftop profiles with pipes, stacks and industrial antennas.
+   if(jitter>.57){rect(x+Math.round(bw*.63),top-21,7,24,hues[Math.max(0,plane-1)]);rect(x+Math.round(bw*.63)-2,top-22,11,2,glows[plane]+'38');}
+   if(jitter<.23){rect(x+8,top-10,2,10,glows[plane]+'6b');rect(x+2,top-12,14,2,hues[plane]);}
+  }
+ }
+ // Distant moving industrial rotors are low contrast and never obscure the player.
+ for(let i=0;i<7;i++){
+  if(lowAtmosphere&&i%2)continue;
+  const wx=210+i*480+depthHash(i+27)*90, x=wx-camera*.14;
+  if(x<-35||x>515)continue;
+  const y=101+(i%3)*25, size=11+(i%2)*4;
+  c.save();c.strokeStyle=glows[i%2]+'40';c.lineWidth=2;c.beginPath();c.arc(x,y,size,0,Math.PI*2);c.stroke();
+  c.translate(Math.round(x),Math.round(y));c.rotate((reduceEffects?0:clock)*(i%2?-.24:.3));
+  c.strokeStyle=glows[(i+1)%2]+'61';c.lineWidth=3;
+  for(let k=0;k<4;k++){c.rotate(Math.PI/2);c.beginPath();c.moveTo(0,0);c.lineTo(0,-size+3);c.stroke()}
+  c.restore();
+ }
+ // Steam drifts upward behind the actual play surface, with blended edges.
+ for(let i=0;i<(lowAtmosphere?6:12);i++){
+  const x=((i*71-(reduceEffects?0:clock)*(2+i%3)-camera*.09)%650+650)%650-55;
+  const y=176+(i%4)*8+Math.sin(clock*.4+i)*3;
+  c.save();c.globalAlpha=.11;c.fillStyle=cold?'#79a3b5':'#9b839d';
+  c.beginPath();c.ellipse(x,y,34+i%3*7,3+i%2*2,0,0,Math.PI*2);c.fill();c.restore();
+ }
+}
+function backdrop(){
+ backdropHighRes();
+ c.save();
+ if(sector==='main'){
+  c.globalAlpha=.54;layer('far_industry',.075);
+  c.globalAlpha=.37;layer('mid_industry',.16);
+  c.globalAlpha=.20;layer('near_industry',.27);
+ }
+ // An atmospheric tinted scrim keeps structure silhouettes subdued, not playable.
+ c.globalAlpha=sector==='main'?.48:['transit','pumpworks','refuge'].includes(sector)?.27:.42;
+ dynamicBackdrop();
+ c.restore();
+ gameplayDepthMatte();
+}
+
+function ambience(){
+ // drifting ash, sparks and micro-debris establish motion even in quiet rooms
+ for(let i=0;i<(lowAtmosphere?16:34);i++){
+   const sp=(i%3+1)*2.1, x=((i*113+41-camera*.25+clock*sp)%528+528)%528-24, y=58+((i*67+clock*(5+i%5))%176);
+   rect(x,y,1,i%4?1:2,i%7?'#65506b70':'#d77b3288');
+ }
+ // warm furnace floor glows in the main surface facility
+ for(const [wx,y,w] of [[589,196,52],[1090,209,65],[1580,199,55],[2150,216,45],[2878,220,65]]){
+   let x=wx-camera;if(x>-100&&x<550){for(let j=5;j>0;j--)rect(x-j*3,y-j*2,w+j*6,j*3,`rgba(219,91,25,${.009*(6-j)})`);rect(x,y,w,2,'#af4a21')}
+ }
+ // animated hazard lights and industrial status beacons
+ const beacons=sector==='main'?[188,424,715,995,1360,1701,2260,2892]:sector==='transit'?[110,335,660,887,1155,1400,1702]:sector==='pumpworks'?[115,460,712,940,1215,1430]:sector==='refuge'?[126,350,584,813,1000,1270]:sector==='blacksite'?[141,394,666,941,1210,1498]:sector==='reactor'?[115,357,603,842,1107]:sector==='archive'?[120,308,545]:[106,338,572,842];
+ for(let i=0;i<beacons.length;i++){
+   const x=Math.floor(beacons[i]-camera), y=sector==='main'?84:66; if(x<-10||x>490)continue;
+   const on=reduceEffects?.75:.35+.65*Math.max(0,Math.sin(clock*2.1+i*1.7));
+   rect(x-2,y-2,5,5,`rgba(255,${sector==='blacksite'?92:164},68,${.18*on})`);
+   rect(x-1,y-1,3,3,`rgba(255,${sector==='blacksite'?94:196},96,${.8*on})`);
+ }
+ // steam plumes / coolant vapor vary by sector but remain clearly decorative
+ const vents=sector==='main'?[[276,223],[1134,221],[2135,223],[2669,223]]:sector==='transit'?[[420,223],[870,223],[1241,223],[1710,223]]:sector==='pumpworks'?[[408,223],[852,223],[1190,223]]:sector==='refuge'?[[195,223],[629,223],[1140,223]]:sector==='sublevel'?[[188,224],[488,224],[760,224]]:sector==='archive'?[[252,223],[572,223]]:sector==='blacksite'?[[238,223],[613,223],[1112,223],[1458,223]]:[[208,223],[544,223],[898,223]];
+ for(let i=0;i<vents.length;i++){
+   const [wx,wy]=vents[i], x=wx-camera; if(x<-40||x>520)continue;
+   const t=((reduceEffects?0:clock*1.6)+i*.73)%1, puffY=wy-8-t*28, w=10+t*14;
+   rect(x-w*.35,puffY,w*.7,5,'#a4d7d912'); rect(x-w*.5,puffY-7,w,7,'#b5ecef18'); rect(x-w*.3,puffY-13,w*.6,6,'#d6ffff12');
+   rect(x-4,wy,8,3,sector==='reactor'?'#7fded4':'#7a6c7f');
+ }
+ // Quiet warning diode activity, not screen-spanning cable silhouettes.
+ if(sector==='blacksite'||sector==='reactor'){
+   for(let i=0;i<5;i++){
+     const x=100+i*310-camera*.17;
+     if(x<-10||x>W+10)continue;
+     const blink=(Math.sin(clock*1.6+i*2.7)>.3)?'#b05a5166':'#52445033';
+     rect(x,82+i%3*16,3,3,blink);
+   }
+ }
+}
+
+function atmosphericLighting(){
+ const cold=['archive','blacksite','transit','pumpworks','refuge'].includes(sector),underground=sector!=='main';
+ const list=underground?[70,220,364,468,620,780,947,1085]:[180,425,714,997,1362,1580,1702,2031,2260,2644,2893];
+ for(let i=0;i<list.length;i++){
+   const x=Math.floor(list[i]-camera);if(x<-100||x>W+100)continue;
+   if(lowAtmosphere&&i%2)continue;
+   const pulse=reduceEffects?1:.72+.28*Math.sin(clock*(i%3===0?1.7:2.5)+i*1.19);
+   const color=cold?'88,225,220':underground?'255,163,75':'237,109,66';
+   const by=underground?59:73;
+   c.save();c.globalCompositeOperation='screen';c.fillStyle=`rgba(${color},${(underground?.05:.032)*pulse})`;
+   c.beginPath();c.moveTo(x-3,by);c.lineTo(x+5,by);c.lineTo(x+79,226);c.lineTo(x-84,226);c.closePath();c.fill();
+   c.fillStyle=`rgba(${color},${.16*pulse})`;c.fillRect(x-6,by,12,4);
+   c.fillStyle=`rgba(${color},${.45*pulse})`;c.fillRect(x-2,by+1,5,2);
+   c.restore();
+ }
+ // Layered floor mist on the sublevel without disrupting readable ledges.
+ if(underground){for(let i=0;i<6;i++){
+   const x=((i*139+(reduceEffects?0:clock)*(i%2?4:-3)-camera*.11)%590+590)%590-55;
+   rect(x,217+i%3*3,115,5,cold?'#4d8e9930':'#75566730');
+ }}else{
+   for(let i=0;i<5;i++){
+     const x=((i*197+(reduceEffects?0:clock)*(i%2?8:-6)-camera*.12)%660+660)%660-80;
+     rect(x,186+i%3*11,145,4,'#84687812');
+   }
+ }
+}
+
+// PHASE 4 // ENVIRONMENTAL ATMOSPHERE
+// Every world-space fixture is camera anchored, clipped to visible tiles, and
+// painted BEFORE the real collision platforms, interactables and characters.
+// No foreground occluders are used. The low-detail option reduces animation work;
+// reduced-effects also slows or freezes nonessential flashing/motion.
+const PHASE4_ENV={
+ main:{fans:[[402,114,17],[988,131,18],[2146,118,15]],vents:[[276,199],[1084,193],[2146,197],[2660,191]],signs:[[635,107,'EVAC ROUTE >'],[2328,98,'NO EXTRACTION']],drips:[],lamps:[[590,96],[1703,90],[2832,111]],cargo:[[750,206],[1950,206]]},
+ sublevel:{fans:[[280,119,18],[805,120,17]],vents:[[175,198],[630,207],[991,196]],signs:[[390,101,'LIFT 06'],[850,99,'AIR QUALITY LOW']],drips:[[440,81],[1034,88]],lamps:[[585,94]],cargo:[[540,202]]},
+ archive:{fans:[[202,116,13]],vents:[[137,198],[525,192]],signs:[[264,96,'RECORDS  04'],[620,105,'AUTHORIZED']],drips:[],lamps:[[387,112],[675,97]],cargo:[[455,208]]},
+ blacksite:{fans:[[344,122,17],[1025,113,18]],vents:[[185,199],[799,194],[1392,202]],signs:[[510,94,'SIGNAL BLOCKED'],[1258,96,'ACCESS DENIED']],drips:[[662,85]],lamps:[[590,93],[1123,91],[1506,100]],cargo:[[946,210]]},
+ reactor:{fans:[[260,120,17],[870,120,18]],vents:[[156,200],[622,199],[1010,195]],signs:[[480,105,'CORE COOLANT'],[966,96,'HIGH PRESSURE']],drips:[[410,83]],lamps:[[620,97],[1045,88]],cargo:[]},
+ transit:{fans:[[380,127,18],[888,115,16],[1490,115,17]],vents:[[246,208],[765,199],[1187,207],[1602,198]],signs:[[540,97,'FREIGHT >'],[1117,92,'EVAC PLATFORM'],[1585,100,'NO RETURN']],drips:[[574,89],[1270,92]],lamps:[[810,89],[1360,95]],cargo:[[692,208],[1305,210]]},
+ pumpworks:{fans:[[280,114,17],[805,110,20],[1287,115,17]],vents:[[197,198],[670,196],[997,201],[1367,205]],signs:[[385,103,'WATER INTAKE'],[914,94,'DANGER  09']],drips:[[343,78],[747,84],[1125,79],[1445,86]],lamps:[[483,96],[890,99],[1240,94]],cargo:[]},
+ refuge:{fans:[[270,123,15],[1122,123,15]],vents:[[150,205],[685,198],[1120,204]],signs:[[390,93,'EVAC / MEDICAL'],[1040,99,'CIVILIAN ACCESS']],drips:[[780,91]],lamps:[[350,88],[765,97],[1209,90]],cargo:[[516,210]]}
+};
+function environmentPowered(){
+ if(sector==='main')return comms;
+ if(sector==='blacksite')return switchA&&switchB;
+ if(sector==='reactor')return reactorOff;
+ if(sector==='transit')return freightA&&freightB;
+ if(sector==='pumpworks')return pumpA&&pumpB;
+ if(sector==='refuge')return shelterSignal;
+ return sector==='archive'?armor:breach;
+}
+// Rotating wall fans, large drive wheels and welded service housings.
+function phase4FansAndDrives(){
+ const spec=PHASE4_ENV[sector],st=visualStyle(),powered=environmentPowered();
+ const spin=reduceEffects?0:clock*(lowAtmosphere?.55:1.10);
+ for(let i=0;i<spec.fans.length;i++){
+  const [wx,wy,r]=spec.fans[i],x=Math.round(wx-camera);if(x<-r-24||x>W+r+24)continue;
+  rect(x-r-8,wy-r-7,r*2+16,r*2+16,'#111b27');
+  rect(x-r-5,wy-r-4,r*2+10,r*2+10,st.cap+'be');
+  rect(x-r-3,wy-r-2,r*2+6,r*2+6,'#13222e');
+  // Vent grill bars sit behind the rotating hub, avoiding visual flicker.
+  for(let k=0;k<3;k++)rect(x-r,wy-r+3+k*(r*.60),r*2,2,st.trim+'72');
+  c.save();c.translate(x,wy);c.rotate(spin*(i%2?-1:1)+(wx*.012));
+  c.fillStyle=powered?st.clear:st.trim;c.globalAlpha=.55;
+  for(let k=0;k<4;k++){
+   c.rotate(Math.PI/2);c.beginPath();c.moveTo(-3,-3);c.lineTo(r-3,-7);c.lineTo(r-1,2);c.lineTo(3,4);c.closePath();c.fill();
+  }
+  c.restore();
+  rect(x-3,wy-3,7,7,'#0a141d');rect(x-1,wy-1,3,3,powered?st.clear:st.signal);
+  // Small service plates communicate function without covering combat silhouettes.
+  rect(x-r-6,wy+r+1,2*r+12,4,'#1b2b36');rect(x-r+1,wy+r+2,2*r-2,1,st.trim+'72');
+ }
+ // Fixed conveyors are visual detail only. No new collision or moving platforms.
+ if(sector==='transit'||sector==='sublevel'){
+  const x0=sector==='transit'?[544,1390]:[467];
+  for(const wx of x0){const sx=Math.round(wx-camera);if(sx<-135||sx>W+135)continue;
+   rect(sx-5,190,121,7,'#223848');rect(sx-5,197,121,4,'#101b29');
+   for(let k=0;k<10;k++){
+    const shift=reduceEffects?0:Math.floor(clock*(lowAtmosphere?4:11));
+    rect(sx+((k*13+shift)%114),192,7,2,st.trim+'99');
+   }
+   rect(sx,202,6,11,st.cap);rect(sx+107,202,6,11,st.cap);
+  }
+ }
+}
+// In-world story fixtures: evacuation crates, torn notices, damaged terminals,
+// and survival supplies. All are deliberately BEHIND the action plane.
+function phase4EnvironmentalStory(){
+ const spec=PHASE4_ENV[sector],st=visualStyle(),powered=environmentPowered();
+ for(const [wx,wy,label] of spec.signs){
+  const x=Math.round(wx-camera);if(x<-116||x>W+116)continue;
+  rect(x-3,wy-12,105,21,'#0d1927');rect(x,wy-9,99,15,'#23323e');
+  rect(x+3,wy-7,3,11,powered?st.clear:st.danger);
+  text(label,x+11,wy+2,7,'#b6c2bb');
+  // Scuffed mounting bolts emphasize that signs are scenery, not objectives.
+  rect(x+94,wy-7,2,2,st.trim);rect(x+94,wy+2,2,2,st.trim);
+ }
+ for(const [wx,wy] of spec.cargo){
+  const x=Math.round(wx-camera);if(x<-60||x>W+60)continue;
+  rect(x-17,wy-18,34,22,'#283344');rect(x-14,wy-15,28,17,'#354657');
+  rect(x-11,wy-12,5,10,'#8d9da0');rect(x+5,wy-12,5,10,'#8d9da0');
+  rect(x-17,wy+2,34,3,'#101823');rect(x-8,wy-7,16,2,'#b99e65');
+  rect(x-1,wy-22,15,4,st.danger+'ac');
+ }
+ if(sector==='refuge'){
+  // Shelter beds, stacked rations and a child's hand-painted rescue signal.
+  for(const wx of [410,870]){const x=Math.round(wx-camera);if(x<-65||x>W+65)continue;
+   rect(x-26,191,60,4,'#8ab6a2');rect(x-22,195,3,22,'#30473e');rect(x+29,195,3,22,'#30473e');
+   rect(x-22,184,50,9,'#57746c');rect(x-20,184,12,6,'#b1bdb0');rect(x-26,196,60,3,'#1b3130');
+  }
+  const x=Math.round(620-camera);if(x>-100&&x<540){rect(x,112,57,37,'#334b43');rect(x+3,115,51,31,'#e0d6a08e');
+   rect(x+12,128,9,10,'#c87b54');rect(x+32,122,9,16,'#a5bc8b');rect(x+9,141,39,2,'#526a58');
+   text('WE ARE HERE',x+4,109,7,'#f4dca7');}
+ }
+ if(sector==='archive'){
+  for(const wx of [98,472,693]){const x=Math.round(wx-camera);if(x<-45||x>W+45)continue;
+   rect(x,149,22,62,'#122331');rect(x+3,152,16,53,'#30505d');
+   for(let j=0;j<5;j++)rect(x+5,156+j*9,12,2,j===1&&powered?st.clear:st.trim+'99');
+  }
+ }
+ if(sector==='main'){
+  for(const wx of [1110,1860,2755]){const x=Math.round(wx-camera);if(x<-40||x>W+40)continue;
+   rect(x,166,26,39,'#272533');rect(x+4,170,17,28,'#543e45');
+   rect(x-4,196,34,3,'#634b3d');rect(x+9,173,8,2,'#dc6d58');
+  }
+ }
+}
+// Efficient particle work: camera/world-anchored streaks, steam, sparks and water
+// condensation. Only render a small number of particles inside the viewport.
+function phase4AirAndLights(){
+ const spec=PHASE4_ENV[sector],st=visualStyle(),powered=environmentPowered();
+ const fast=!lowAtmosphere&&!reduceEffects;
+ const t=reduceEffects?0:clock;
+ // Low-contrast shafts and status lights, all BELOW the gameplay plane.
+ for(let i=0;i<spec.lamps.length;i++){
+  const [wx,wy]=spec.lamps[i],x=Math.round(wx-camera);if(x<-95||x>W+95)continue;
+  const flicker=reduceEffects?1:.88+.12*Math.sin(clock*(i+1)*.55+wx);
+  const color=powered?st.clear:sector==='refuge'?st.signal:st.glow;
+  rect(x-8,wy-4,16,4,'#141e2c');rect(x-5,wy-2,10,3,color);
+  if(!lowAtmosphere){c.save();c.globalAlpha=.055*flicker;c.fillStyle=color;c.beginPath();
+   c.moveTo(x-5,wy+1);c.lineTo(x+5,wy+1);c.lineTo(x+43,197);c.lineTo(x-42,197);c.closePath();c.fill();c.restore()}
+ }
+ for(let i=0;i<spec.vents.length;i++){
+  const [wx,wy]=spec.vents[i],x=Math.round(wx-camera);if(x<-44||x>W+44)continue;
+  rect(x-6,wy+7,13,3,'#2e4650');rect(x-5,wy+5,11,2,st.trim);
+  const n=fast?5:2;
+  for(let k=0;k<n;k++){
+   // Timings differ by vent but repeat smoothly and never swim with camera motion.
+   const phase=((t*.29+i*.23+k/n)%1+1)%1;
+   const px=x+Math.sin(t*1.1+i+k)*7*(.25+phase),py=wy-phase*33;
+   rect(px,py,3+phase*5,2+phase*2,st.trim+(fast?'38':'24'));
+  }
+ }
+ const dripSector=sector==='pumpworks'||sector==='transit'||sector==='sublevel'||sector==='refuge'||sector==='reactor'||sector==='blacksite';
+ if(dripSector)for(let i=0;i<spec.drips.length;i++){
+  const [wx,wy]=spec.drips[i],x=Math.round(wx-camera);if(x<-12||x>W+12)continue;
+  rect(x-6,wy-3,13,3,'#2a4753');rect(x-3,wy,8,2,st.trim+'90');
+  if(!reduceEffects){const phase=((t*(lowAtmosphere?.40:.85)+i*.31)%1+1)%1;
+   rect(x,wy+phase*93,2,4,sector==='pumpworks'?'#9de9ed9e':st.trim+'90');
+  }
+ }
+ if(sector==='pumpworks'){
+  // Submerged pressure pipes brighten when pumps are restored; neither state
+  // creates a visual obstruction over dangerous water or the player.
+  for(let i=0;i<7;i++){
+   const wx=70+i*223,x=Math.round(wx-camera);if(x<-50||x>W+50)continue;
+   rect(x-22,172,52,5,'#193a4b');rect(x+12,172,5,37,'#29485e');
+   const on= (i%2?pumpB:pumpA);rect(x-18,173,29,2,on?st.clear:'#4f879aa5');
+   if(on&&fast){rect(x+13,187+Math.sin(t*2+i)*2,3,12,st.clear+'72')}
+  }
+ }
+ if(sector==='reactor'||sector==='blacksite'){
+  // Alarms become steady green after objective completion; no strobe in
+  // reduced-effects mode (avoids unnecessary flashes on handheld screens).
+  for(const [wx] of spec.lamps){const x=Math.round(wx-camera);if(x<-20||x>W+20)continue;
+   const lit=reduceEffects||powered||Math.sin(t*2.4+wx)>.0;
+   rect(x-3,67,7,4,lit?(powered?st.clear:st.danger):'#433848');
+   if(lit&&!lowAtmosphere)rect(x-6,72,13,4,(powered?st.clear:st.danger)+'30');
+  }
+ }
+ if(sector==='main'||sector==='transit'){
+  // Dust sparks tumble near vents; intentionally sparse and below platform tops.
+  for(let i=0;i<(fast?14:5);i++){
+   const wx=(i*237+79)%roomWidth(),x=Math.round(wx-camera);
+   if(x<-5||x>W+5)continue;
+   const dy=(t*(7+i%4)+i*17)%57;
+   rect(x+Math.sin(t+i)*4,123+dy,1,2,i%4===0?'#e1a36d78':'#95b3bb55');
+  }
+ }
+ if(sector==='refuge'&&shelterSignal){
+  // A calm, reassuring green status line appears after the shelter reconnects.
+  for(const wx of [304,728,1186]){const x=Math.round(wx-camera);if(x<-10||x>W+10)continue;
+   rect(x,82,32,3,st.clear);rect(x+4,85,23,2,st.clear+'44');}
+ }
+}
+
+// Near-field trim belongs behind players. No dark columns, dangling cables or
+// alpha-masked machine sprites are allowed to cross the gameplay plane.
+function nearPlatformDetail(){
+ if(sector!=='main'){
+  for(let i=0;i<4;i++){
+   const x=88+i*260-camera;
+   if(x<-40||x>W+40)continue;
+   rect(x,227,35,3,'#191625');rect(x+4,228,27,1,'#9e7968');
+  }
+  return;
+ }
+ for(const wx of [273,768,1128,1745,2130,2668,3005]){
+  const x=wx-camera;
+  if(x>-40&&x<520){
+   rect(x,230,42,8,'#21192b');rect(x+3,229,36,2,'#64536b');
+   for(let j=0;j<4;j++)rect(x+4+j*9,233,5,1,'#ad8a4e');
+  }
+ }
+}
+
+// This is the exact Automaton emblem supplied by the player; use one source asset
+// across world signage and enemy transmissions instead of drawing a stand-in glyph.
+function automatonMarkings(){
+ const layouts={
+  main:[[208,128,28],[910,113,30],[1530,121,32],[2278,110,29],[2722,124,36]],
+  sublevel:[[336,109,30],[806,120,30]],
+  archive:[[340,123,25]],
+  blacksite:[[274,111,32],[721,102,34],[1187,112,34]],
+  reactor:[[305,114,32],[803,119,34]],
+  transit:[[284,105,27],[1048,116,31],[1590,99,32]],pumpworks:[[371,105,27],[1090,110,30]],refuge:[[536,115,30],[822,112,29]]
+ };
+ for(const [wx,wy,size] of (layouts[sector]||[])){
+  const x=Math.floor(wx-camera),y=wy;
+  if(x<-55||x>W+55)continue;
+  const w=size+16,h=size+20;
+  c.save();
+  // Recessed banner with red field and a pointed hem; drawn in midground
+  // before gameplay geometry, enemies and the player.
+  c.fillStyle='#160e1b';c.fillRect(x-w/2-2,y-5,w+4,h+8);
+  c.fillStyle='#53222f';c.fillRect(x-w/2,y-3,w,h);
+  c.fillStyle='#8e303c';c.fillRect(x-w/2+2,y-1,w-4,3);
+  c.fillStyle='#30101f';c.beginPath();
+  c.moveTo(x-w/2,y+h-3);c.lineTo(x,y+h+8);c.lineTo(x+w/2,y+h-3);c.closePath();c.fill();
+  c.fillStyle='#c55b5f';c.fillRect(x-w/2+4,y-2,w-8,1);
+  image('automaton_emblem',x-size/2,y+3,size,size);
+  c.restore();
+ }
+}
+// Tactile military menus with the same hit regions for mouse and keyboard.
+function menuButton(item,i){
+ const r=menuRect(i),active=i===menuFocus;
+ rect(r.x,r.y,r.w,r.h,active?'#d8b753':'#172331e9');
+ rect(r.x,r.y,3,r.h,active?'#fff0a4':'#71828a');
+ rect(r.x+4,r.y+1,r.w-5,r.h-2,active?'#cab04f':'#14232f');
+ if(active)rect(r.x+7,r.y+5,3,r.h-10,'#15232d');
+ text(item.label,r.x+(active?16:12),r.y+15,11,active?'#161e29':'#f2e1bb');
+ if(state==='title')text(item.hint,r.x+r.w-8,r.y+14,7,active?'#33302a':'#a7bfc1','right');
+}
+function title(){
+ rect(0,0,480,270,'#0b111cbd');rect(0,0,480,4,'#f0c857');
+ rect(0,4,265,266,'#0e1625ee');rect(263,4,2,266,'#7b7358');
+ // Left command hierarchy: crest, operation identity, and usable primary actions.
+ image('helldiver_emblem',18,13,33,33);text('SUPER EARTH ARMED FORCES',58,23,9,'#f4d077');
+ text('RESTRICTED // SEAF-01',58,36,7,'#8bafb2');
+ rect(18,53,232,1,'#555746');
+ text('HELLDIVERS',19,80,25,'#ffdb67');
+ text('BEHIND ENEMY LINES',20,102,15,'#f4e5cb');
+ text('OPERATION DEAD SIGNAL',20,123,10,'#a6d4d1');
+ rect(20,132,45,3,'#e7bd4b');rect(70,133,180,1,'#526270');
+ text(confirmNewMission?'WARNING: SAVED CHECKPOINT WILL BE REPLACED':'THREE ACTS  /  EIGHT SECTORS',20,151,confirmNewMission?8:9,confirmNewMission?'#f7a99e':'#bdcbd1');
+ const items=menuItems();items.forEach((item,i)=>menuButton(item,i));
+ text(confirmNewMission?'ESC CANCEL   ·   ENTER SELECT':'↑ ↓ SELECT   ·   ENTER CONFIRM   ·   C CONTINUE',20,247,8,'#a6b6bd');
+ text('BUILD 1.0.17  /  MISSION INTERFACE',20,261,8,'#6e9b9c');
+ // Right cinematic panel: existing production artwork plus field-readout bars.
+ rect(270,12,198,245,'#101823');rect(274,16,190,210,'#0a1320');
+ image('art_direction_reference',274,16,190,210);
+ rect(274,16,190,2,'#e7bd4c');rect(274,204,190,22,'#0c1424e8');
+ text('DELTA-9 // SIGNAL LOST',281,217,10,'#ffda78');
+ rect(274,232,190,23,'#121f2b');text('STATUS  ACTIVE DEPLOYMENT',281,244,9,'#9fccc8');
+ text(hasSave()?'CHECKPOINT AVAILABLE':'NO ACTIVE CHECKPOINT',281,252,7,hasSave()?'#a8e6bf':'#aaa4a0');
+}
+function scenery(){
+ if(['transit','pumpworks','refuge'].includes(sector)){
+  const cool=sector==='pumpworks',safe=sector==='refuge',trim=safe?'#658b76':cool?'#326c88':'#46616f',light=safe?'#8ccca0':cool?'#69d3df':'#70aeb1';
+  c.save();c.globalAlpha=.72;
+  for(let x=126;x<roomWidth();x+=247){const sx=x-camera;if(sx<-65||sx>545)continue;
+   rect(sx-11,37,23,191,'#101826');rect(sx-7,40,15,188,trim);rect(sx-4,42,4,185,'#1b2936');
+   rect(sx-29,74,60,4,'#304956');rect(sx-1,76,4,8,Math.sin(clock*1.5+x)>0?light:'#4b5060');
+   if(cool){rect(sx+19,115,11,90,'#254455');rect(sx+21,115,4,88,'#5385a0')}
+   else if(safe){rect(sx+20,97,44,59,'#26394c');rect(sx+24,101,36,3,light);rect(sx+25,111,32,40,'#1e343b')}
+   else{rect(sx+18,99,35,9,'#203e4a');rect(sx+20,102,31,2,'#569293')}
+  }
+  for(let x=230;x<roomWidth();x+=540){const sx=x-camera;if(sx<-125||sx>530)continue;
+   rect(sx,90,125,16,'#121d2cba');text(safe?'SHELTER 12 // CIVILIAN':cool?'WATER SYSTEM // HIGH VOLTAGE':'FREIGHT CONDUIT // 09',sx+4,102,8,light)
+  }
+  c.restore();
+  if(cool){for(const [a,b,done] of [[420,485,pumpA],[835,900,pumpB],[1150,1210,pumpB]]){
+    const x=a-camera;if(x>W||x+b-a<0)continue;
+    rect(x,212,b-a,58,'#102e40');rect(x,215,b-a,9,done?'#276e7a':'#2b6a87');
+    for(let j=0;j<5;j++){const xx=x+j*(b-a)/5+4;rect(xx,218+Math.sin(clock*5+j+a)*2,9,2,done?'#73bdbd88':'#bff3f4bb')}
+    if(!done){
+      // Dangerous electrified water is amber-white, not the same cyan as safe technology.
+      rect(x,212,b-a,3,'#f9d16a');
+      for(let j=0;j<4;j++){const xx=x+5+j*16;rect(xx,205+Math.sin(clock*9+j)*3,3,8,'#fff2b4dd')}
+    }
+   }}
+  if(safe){const x=1200-camera;if(x>-110&&x<510){rect(x-50,99,145,129,'#1a3036');rect(x-44,110,132,110,'#25464b');for(let q=0;q<6;q++)rect(x-35+q*19,115,12,14,'#456b67');text('SHELTER TWELVE',x-43,147,10,'#95c9b0')}}
+  return;
+ }
+ if(['blacksite','reactor'].includes(sector)){
+ c.save();c.globalAlpha=.68;for(let x=140;x<roomWidth();x+=208){const sx=x-camera;rect(sx-6,44,21,183,'#181521');rect(sx,49,5,176,'#53485c');rect(sx-17,81,43,5,'#847186');rect(sx+8,87,4,5,Math.sin(clock*2+x)>0?'#f7c349':'#6a333f');}
+ for(let x=140;x<roomWidth();x+=440){const sx=x-camera;rect(sx,100,78,17,'#15121ecb');text(sector==='blacksite'?'SITE 0 // CLASSIFIED':'CORE // DANGER',sx+5,112,9,sector==='blacksite'?'#6ce4d8':'#ffb858');}c.restore();return}
+ if(sector!=='main'){for(let x=155;x<roomWidth();x+=265){const sx=x-camera;rect(sx,57,6,166,sector==='archive'?'#27505a':'#4b374d');rect(sx-18,70,43,5,'#68536c');rect(sx+3,70,5,5,sector==='archive'?'#50cdcc':'#e15b43')}text(sector==='sublevel'?'SUBLEVEL 06 // MAINTENANCE':'ARCHIVE // CLASSIFIED',19,104,10,sector==='archive'?'#70d2d4':'#ffba50');return}for(const x of [168,420,706,1006,1337,1575,1842,2044,2380,2677,2950]){let sx=x-camera;if(sx<-45||sx>525)continue;rect(sx-7,62,13,166,'#1b1929');rect(sx-4,62,3,166,'#382e44');c.strokeStyle='#30263c';c.lineWidth=4;c.beginPath();c.moveTo(sx-23,100);c.lineTo(sx+18,155);c.stroke();rect(sx-10,73,19,5,'#3d303d');rect(sx-2,76,4,4,Math.sin(clock*2+x)>.2?'#d84b35':'#772b30')}
+for(const x of [587,1060,1722,2260,2821]){let sx=x-camera;if(sx<-80||sx>560)continue;rect(sx,94,17,133,'#26212f');rect(sx+3,88,11,8,'#4d3a48')}
+for(const [x,name] of [[175,'COLONY PERIMETER'],[890,'SIEGE WORKS'],[1450,'DELTA-9 UPLINK'],[2182,'RESTRICTED SECTOR'],[2677,'WARDEN CHAMBER']]){let sx=x-camera;if(sx>-170&&sx<530){rect(sx-2,86,130,15,'#14101abf');text(name,sx+3,97,9,'#8b788e')}}
+for(const [a,b] of [[694,762],[1297,1343],[1848,1907],[2502,2565]]){let l=a-camera,r=b-camera;if(l<W&&r>0){rect(l,231,r-l,39,'#090812');rect(l,232,r-l,2,'#6c3e38');for(let j=0;j<3;j++){rect(l+8+j*11,252,5,2,'#a15f46')}}}}
+function platforms(){
+ const st=visualStyle(), tile=art.concept_metal_tile||art.concrete_tile;
+ const pattern=tile?.naturalWidth?c.createPattern(tile,'repeat'):null;
+ const surfaces=roomSolids();
+ for(const [worldX,y,w,h] of surfaces){
+  const x=Math.floor(worldX-camera);if(x>W||x+w<0)continue;
+  // Collision plane is a solid, quiet material. Original metal texture is
+  // retained as restrained microdetail, not a high-contrast noise field.
+  rect(x,y,w,h,st.floor);
+  if(pattern){c.save();c.globalAlpha=.26;c.translate(x,y);c.fillStyle=pattern;c.fillRect(0,0,w,h);c.restore()}
+  const elevated=h<=15;
+  rect(x,y,w,2,st.rim);          // readable top contact line
+  rect(x,y+2,w,3,st.cap);        // actual walkable surface
+  rect(x,y+5,w,1,'#10111b');
+  if(elevated){
+   rect(x,y+7,w,3,'#252331');
+   rect(x,y+10,w,2,st.trim);
+   for(let dx=12;dx<w-8;dx+=37){
+    rect(x+dx,y+6,3,2,st.signal);rect(x+dx+2,y+7,1,1,'#24202a');
+   }
+   rect(x,y+3,3,h-3,st.trim);rect(x+w-3,y+3,3,h-3,st.trim);
+  }else{
+   rect(x,y+8,w,h-8,'#0c101b68');
+   rect(x,y+11,w,3,st.floor);
+   // Fixed world-coordinate seams never swim when the camera pans.
+   const first=Math.ceil(worldX/56)*56;
+   for(let wx=first;wx<worldX+w;wx+=56){
+    const sx=Math.floor(wx-camera);
+    rect(sx,y+10,2,h-10,'#0a0d1888');rect(sx+6,y+18,21,2,st.cap);rect(sx+9,y+19,13,1,'#0a0d1a');
+    rect(sx+39,y+7,3,2,st.trim);
+   }
+   // Physical gap edges get safety chevrons; normal floor is not striped.
+   const gapLeft=surfaces.some(([ox,oy,ow,oh])=>oh>20&&oy===y&&ox+ow<=worldX&&worldX-ox-ow<150);
+   const gapRight=surfaces.some(([ox,oy,ow,oh])=>oh>20&&oy===y&&ox>=worldX+w&&ox-worldX-w<150);
+   if(gapLeft||gapRight){
+    for(const right of [false,true]){
+     if(right&&!gapRight||!right&&!gapLeft)continue;
+     const lip=right?x+w-36:x+4;
+     for(let j=0;j<4;j++)rect(lip+j*8,y+3,4,3,j%2?st.signal:st.danger);
+     rect(right?x+w-2:x,y+1,2,7,st.signal);
+    }
+   }
+  }
+ }
+ if(sector==='main'&&!comms){const x=2420-camera;if(x>-30&&x<510){rect(x,25,24,203,'#392c3d');for(let y=28;y<226;y+=22){rect(x+3,y,17,3,'#72626b');rect(x+9,y+5,7,11,'#ee432e')}text('LOCKED',x-13,21,8,'#ff715b')}}
+}
+// Small in-world markers establish a reliable visual vocabulary: gold means
+// actionable, muted coral means locked, teal means already completed.
+// They sit *behind* props and characters and never cover the play surface.
+function interactionSignals(){
+ const st=visualStyle();
+ const signals=[];
+ const add=(x,y,status)=>signals.push({x,y,status});
+ if(sector==='main'){
+  if(!jet)add(1136,141,'active');if(!comms)add(1708,124,'active');
+  add(1490,154,jet?'active':'locked');add(596,141,breach?'active':'locked');add(3025,203,bossDead?'active':'locked');
+ }else if(sector==='sublevel'){
+  if(!breach)add(948,156,'active');add(67,205,'active');
+ }else if(sector==='archive'){
+  if(!armor)add(610,172,'active');add(67,205,'active');
+ }else if(sector==='blacksite'){
+  if(!switchA)add(451,151,'active');if(!emp)add(850,154,'active');if(!switchB)add(1339,156,'active');
+  add(1555,202,switchA&&switchB?'active':'locked');add(67,205,'active');
+ }else if(sector==='reactor'){
+  if(!reactorOff)add(506,144,'active');if(sentinelDead)add(1122,204,'active');add(67,205,'active');
+ }else if(sector==='transit'){
+  if(!freightA)add(645,174,'active');if(!freightB)add(1234,150,'active');
+  add(1772,204,freightA&&freightB?'active':'locked');add(72,204,'active');
+ }else if(sector==='pumpworks'){
+  if(!pumpA)add(575,171,'active');if(!pumpB)add(1050,173,'active');
+  add(1456,204,pumpA&&pumpB?'active':'locked');add(72,204,'active');
+ }else if(sector==='refuge'){
+  if(!shelterSignal)add(932,164,'active');add(1300,206,shelterSignal?'active':'locked');add(74,204,'active');
+ }
+ for(const o of signals){
+  const x=Math.floor(o.x-camera),y=Math.floor(o.y-35);
+  if(x<-22||x>W+22)continue;
+  const col=o.status==='locked'?st.danger:st.signal;
+  const pulse=.70+.30*Math.sin(clock*2.7+o.x*.013);
+  c.save();c.globalAlpha=o.status==='locked'?.57:pulse*.92;
+  // Compact diamond and bracket silhouette remain visible over busy concept art.
+  c.fillStyle='#101420';c.fillRect(x-9,y-8,18,16);
+  c.strokeStyle=col;c.lineWidth=1;c.strokeRect(x-8.5,y-7.5,17,15);
+  c.fillStyle=col;c.beginPath();c.moveTo(x,y-4);c.lineTo(x+4,y);c.lineTo(x,y+4);c.lineTo(x-4,y);c.closePath();c.fill();
+  if(o.status==='locked'){rect(x-1,y-3,2,4,'#18202a');rect(x-1,y+3,2,1,'#18202a')}
+  c.restore();
+ }
+}
+function panel(s,x,y){s=s.replaceAll('[ E ]','[ '+prettyKey(bindings.interact)+' ]');const width=Math.min(400,s.length*5.8+21);x=clamp(x,4,W-width-4);y=clamp(y,40,H-21);rect(x,y,width,18,'#132533f4');rect(x,y,width,1,'#637d83');rect(x,y,3,18,s.includes('SEALED')||s.includes('REQUIRED')?'#ea846c':'#efc65c');text(s,x+9,y+12,9,'#fff0ce')}
+function facilityDoor(wx,wy,label,canEnter){const st=visualStyle(),x=wx-camera;if(x<-60||x>540)return;rect(x-22,wy-34,44,57,'#202736');rect(x-17,wy-27,34,50,'#15232f');rect(x-12,wy-20,24,5,canEnter?st.clear:st.danger);rect(x-10,wy-9,20,30,'#0b1524');rect(x+8,wy+1,3,7,canEnter?st.clear:st.danger);if(nearby(wx,wy,68))panel(label,x-85,wy-54)}
+function facilityNode(wx,wy,label,done,icon){const st=visualStyle(),x=wx-camera,y=wy+Math.sin(clock*2)*1.5;if(x<-50||x>530)return;rect(x-19,y-17,38,36,done?'#315951':'#3d4354');rect(x-15,y-13,30,26,'#152333');rect(x-12,y-10,24,19,'#35576a');image('icon_'+icon,x-8,y-8);rect(x-12,y+14,24,3,done?st.clear:st.signal);if(nearby(wx,wy,83))panel(done?'SYSTEM ONLINE':`[ E ] ${label}`,x-82,y-37)}
+function survivorScene(){const x=1300-camera;if(x<-90||x>550)return;rect(x-36,139,77,89,'#132b33');rect(x-31,147,67,71,'#325159');rect(x-27,153,59,6,survivorsFound?'#8febc6':'#ba6c53');rect(x-20,167,46,41,'#101c29');for(const [j,dy] of [[-13,0],[1,3],[15,-2]]){rect(x+j-5,191+dy,11,18,'#58635f');rect(x+j-3,183+dy,7,8,'#c5a98b');rect(x+j-5,211+dy,4,8,'#3a3234');rect(x+j+2,211+dy,4,8,'#3a3234')}if(nearby(1304,206,75))panel(shelterSignal?'[ E ] OPEN SHELTER TWELVE':'SHELTER SEALED // RESTORE COMMS',x-125,153)}
+function objects(){
+ if(sector==='reactor'&&sentinelDead)facilityDoor(1122,204,'[ E ] ENTER FREIGHT TUNNELS',true);
+ if(sector==='transit'){
+  facilityDoor(72,204,'[ E ] REACTOR LIFT',true);
+  facilityNode(645,174,'FREIGHT NODE ALPHA',freightA,'terminal');facilityNode(1234,150,'FREIGHT NODE BETA',freightB,'terminal');
+  facilityDoor(1772,204,freightA&&freightB?'[ E ] ENTER PUMPWORKS':'TWO NODES REQUIRED',freightA&&freightB);
+ }
+ if(sector==='pumpworks'){
+  facilityDoor(72,204,'[ E ] FREIGHT CONDUIT',true);
+  facilityNode(575,171,'STABILIZE PUMP ALPHA',pumpA,'reactor');facilityNode(1050,173,'STABILIZE PUMP BETA',pumpB,'reactor');
+  facilityDoor(1456,204,pumpA&&pumpB?'[ E ] ENTER SHELTER 12':'STABILIZE BOTH PUMPS',pumpA&&pumpB);
+ }
+ if(sector==='refuge'){
+  facilityDoor(74,204,'[ E ] PUMPWORKS',true);
+  facilityNode(932,164,'RESTORE SHELTER COMMS',shelterSignal,'terminal');survivorScene();
+ }
+ for(const [r,x,y] of [['main',2017,168],['blacksite',1200,155]]){if(r===sector){const sx=x-camera;if(sx>-120&&sx<530){image('evidence_terminal',sx-35,y-42);if(nearby(x+11,y,45))rect(sx+13,y-21,4,2,'#ffce5c')}}}for(let i=0;i<logs.length;i++){const l=logs[i];if(l.room!==sector||intel.includes(i))continue;const x=l.x-camera,y=l.y+Math.sin(clock*2+i)*1.5;if(x>-24&&x<504){rect(x-9,y-10,19,18,'#49354a');rect(x-7,y-8,15,14,'#201a28');image('icon_intel',x-8,y-9);rect(x-8,y+8,16,2,'#e2b43d');if(nearby(l.x,l.y,56))panel('[ E ] READ BLACK BOX',x-58,y-29)}}if(['blacksite','reactor'].includes(sector)){
+ const dX=67-camera;rect(dX-18,178,36,50,'#2f2c3d');rect(dX-11,186,22,42,'#111726');rect(dX-8,193,16,2,'#65dacc');
+ if(nearby(67,205,64))panel(sector==='blacksite'?'[ E ] SURFACE LIFT':'[ E ] RETURN TO BLACKSITE',dX-61,155);
+ const nodes=sector==='blacksite'?[{x:451,y:151,done:switchA,name:'POWER JUNCTION ALPHA',icon:'reactor'},{x:850,y:154,done:emp,name:'EMP DISRUPTOR',icon:'emp'},{x:1339,y:156,done:switchB,name:'POWER JUNCTION BETA',icon:'reactor'}]:[{x:506,y:144,done:reactorOff,name:'SHUT DOWN COOLANT',icon:'reactor'}];
+ for(const o of nodes){const x=o.x-camera,y=o.y+Math.sin(clock*2.3)*2;if(x<-42||x>520)continue;rect(x-17,y-17,34,34,o.done?'#26363b':'#423448');rect(x-14,y-14,28,28,'#1b1b2b');rect(x-11,y-10,23,20,'#464052');image('icon_'+o.icon,x-8,y-8);rect(x-12,y+13,24,2,o.done?'#6dd0c1':'#ffc33c');if(nearby(o.x,o.y,69))panel(o.done?'SYSTEM ONLINE':`[ E ] ${o.name}`,x-70,y-41)}
+ if(sector==='blacksite'){
+ for(const hx of [612,1110]){const x=hx-camera;if(x>-20&&x<500){rect(x-7,64,14,9,'#705362');rect(x-7,211,14,11,'#745465');if(hazardOff<=0){rect(x-2,73,4,140,`rgba(255,89,64,${.52+Math.sin(clock*13)*.2})`);rect(x-6,73,12,140,'#f24b1b1d')}else rect(x-1,73,2,141,'#5d88836d')}}
+ const x=1555-camera;if(x>-30&&x<510){rect(x-18,175,36,53,'#2c2638');rect(x-12,185,24,43,'#0d1b2a');rect(x-9,194,18,2,switchA&&switchB?'#7be8da':'#ec7254');if(nearby(1555,202,65))panel(switchA&&switchB?'[ E ] DESCEND TO REACTOR':'POWER BOTH JUNCTIONS',x-89,155)}
+ }
+ return}
+ if(['transit','pumpworks','refuge'].includes(sector))return;
+ if(sector!=='main'){const doorX=67-camera;rect(doorX-17,177,34,51,'#292033');rect(doorX-11,184,22,38,'#67536b');rect(doorX-8,193,16,24,'#141826');rect(doorX+5,200,3,5,'#ffd85a');if(nearby(67,205,65))panel('[ E ] RETURN TO UPLINK',doorX-68,157);if(sector==='sublevel'&&!breach){const x=948-camera,y=145+Math.sin(clock*2.8)*2;rect(x-15,y-12,30,31,'#3b2c38');rect(x-12,y-8,24,25,'#69485b');image('icon_breach',x-8,y-3);if(nearby(948,156,64))panel('[ E ] RECOVER ARC CUTTER',x-81,y-35)}if(sector==='archive'&&!armor){const x=610-camera,y=158+Math.sin(clock*2.8)*2;rect(x-16,y-11,31,32,'#2b4353');rect(x-12,y-7,23,25,'#486a72');image('icon_armor',x-8,y-3);if(nearby(610,172,65))panel('[ E ] RECOVER ARMOR PLATE',x-83,y-35)}return}
+for(const [wx,wy,type] of [[1490,154,'sublevel'],[596,141,'archive'],[3025,203,'blacksite']]){let x=wx-camera;if(x>-50&&x<530){rect(x-15,wy-20,30,44,type==='archive'?'#2d3b48':type==='blacksite'?'#193946':'#453447');rect(x-11,wy-16,22,36,'#171826');rect(x-8,wy-12,16,2,type==='archive'?'#59bdbe':'#e6b455');rect(x+6,wy+2,3,4,'#eabf52');if(nearby(wx,wy,65))panel(type==='archive'?(breach?'[ E ] ENTER HIDDEN ARCHIVE':'ARCHIVE SEALED // ARC CUTTER'):type==='blacksite'?(bossDead?'[ E ] ENTER BLACKSITE ZERO':'BLACKSITE SEALED // WARDEN'):(jet?'[ E ] ENTER MAINTENANCE':'JUMP JETS REQUIRED'),x-78,wy-39)}}
+for(const o of [{x:1136,y:141,key:'jet',active:!jet},{x:1708,y:124,key:'terminal',active:!comms}]){if(!o.active)continue;let x=o.x-camera;if(x<-40||x>520)continue;let y=o.y-8+Math.sin(clock*3.1)*2;rect(x-16,y-8,32,29,'#28202f');rect(x-12,y-4,24,21,'#63526b');rect(x-9,y-1,18,16,'#2c2639');image('icon_'+o.key,x-8,y-1);rect(x-12,y+20,24,2,'#d9ac20');if(nearby(o.x,o.y,62))panel('[ E ] '+(o.key==='jet'?'RECOVER JUMP JETS':'RESTORE COMMS'),x-73,y-28)}
+let mx=608-camera;if(!stimUsed&&mx>-20&&mx<500)image('icon_health',mx-8,143+Math.sin(clock*3)*2);
+for(let i=0;i<3;i++){let x=[90,1390,2220][i]-camera;if(x<-15||x>495)continue;rect(x-5,204,10,24,'#4c4054');rect(x-8,202,16,5,'#85738b');rect(x-3,195,6,7,i<=checkpointNum?'#ffd036':'#6d4240')}}
+function drawEnemies(){for(const e of enem){
+ if(e.hp<=0||(e.kind==='warden'&&!bossAwake)||(e.kind==='sentinel'&&!sentinelAwake))continue;
+ let x=e.x-camera;if(x<-115||x>595)continue;
+ const heavy=['warden','sentinel'].includes(e.kind), fly=e.kind==='drone', turret=e.kind==='turret', walker=e.kind==='walker', prof=automatonSize(e);
+ const tele=e.telegraph>0;
+ if(tele){const sx=x+e.dir*(heavy?45:fly?18:turret?22:22*prof.scale),sy=e.y-(fly?0:heavy?60:turret?27:prof.muzzle),tx=(e.aimX??p.x)-camera,ty=e.aimY??p.y-24;
+  c.save();c.strokeStyle=heavy?'#ff653dcc':'#fbd16c99';c.lineWidth=heavy?2:1;c.setLineDash([5,4]);c.beginPath();c.moveTo(sx,sy);c.lineTo(tx,ty);c.stroke();c.setLineDash([]);c.restore();rect(sx-6,sy-11,12,3,heavy?'#ff6352':'#f4c45a')}
+ if(heavy&&e.hp<e.max*.5){rect(x-23,e.y-106,46,3,'#fc7731');text('OVERDRIVE',x-26,e.y-123,8,'#ffb05c')}
+ if(heavy){
+   const bossBob=Math.sin(clock*2+e.x*.01)*1.2;
+   c.fillStyle='#0c0812a8';c.beginPath();c.ellipse(x,e.y+1,28,6,0,0,Math.PI*2);c.fill();
+   image(e.kind==='sentinel'?'sentinel':'warden',x-56,e.y-106+bossBob);
+   rect(x-20,e.y-78+bossBob,40,3,'#4e1412aa'); rect(x-17,e.y-77+bossBob,7,1,'#ff6950'); rect(x+10,e.y-77+bossBob,7,1,'#ff6950');
+   healthbar(x-43,e.y-117,86,e.hp/e.max);
+ }else if(fly){
+   const frame=Math.floor(clock*14+e.x/53)%4, bob=Math.sin(clock*5+e.phase)*2.5;
+   c.fillStyle='#0711187a';c.beginPath();c.ellipse(x,e.y+9,16,4,0,0,Math.PI*2);c.fill();
+   rect(x-9,e.y+1+bob,18,3,'#4fe9dd22'); rect(x-4,e.y-2+bob,8,3,'#7cfff355');
+   image(`drone_${frame}_${e.dir>0?'r':'l'}`,x-26,e.y-24+bob);
+   rect(x-5,e.y-9+bob,3,2,'#ff6b55'); rect(x+3,e.y-9+bob,3,2,'#ff6b55');
+ }else if(turret){
+   c.fillStyle='#09050d90';c.beginPath();c.ellipse(x,e.y+1,16,4,0,0,Math.PI*2);c.fill();
+   image('turret_'+(e.dir>0?'r':'l'),x-27,e.y-42);
+   const blink=.45+.55*Math.sin(clock*9+e.x*.1); rect(x+e.dir*7,e.y-27,3,3,`rgba(255,100,82,${blink})`);
+ }else{
+   const unit=e.unit||'trooper';
+   const speed=unit==='berserker'?12:unit.includes('strider')?5:unit.includes('rocket')?6:unit.includes('heavy')?5:8;
+   const frame=((Math.floor(clock*speed+e.x/70)%4)+4)%4;
+   const bob=unit==='berserker'?Math.sin(clock*14+e.x*.1)*1.2:unit.includes('strider')?Math.sin(clock*4+e.x*.05)*1.6:Math.sin(clock*7+e.x*.03)*.6;
+   const lean=tele?e.dir*1.5:0;
+   c.fillStyle='#09050e90'; c.beginPath(); c.ellipse(x,e.y+1,unit.includes('strider')?18:13,walker&&unit==='berserker'?5:4,0,0,Math.PI*2); c.fill();
+   if(unit==='berserker' && e.alert>0 && Math.abs((e.lastX??p.x)-e.x)>20){ c.save(); c.globalAlpha=.14; image(`bot_${unit}_${frame}_${e.dir>0?'r':'l'}`,x-26*prof.scale-e.dir*10,e.y-48*prof.scale+bob,52*prof.scale,48*prof.scale); c.restore(); }
+   image(`bot_${unit}_${frame}_${e.dir>0?'r':'l'}`,x-26*prof.scale+lean,e.y-48*prof.scale+bob,52*prof.scale,48*prof.scale);
+   // Facial optics and armor trim follow the new larger model proportions.
+   const eyeY=e.y-prof.eye+bob, eyeX=x+e.dir*4*prof.scale;
+   rect(eyeX-1,eyeY,3,3,'#ff765f');
+   if(unit==='rocket_devastator'){rect(x+e.dir*11,e.y-prof.muzzle+bob,8,4,'#c49b4c')}
+   if(unit==='heavy_devastator'){rect(x+e.dir*15,e.y-prof.muzzle+7+bob,8,10,'#243240')}
+   if(unit==='strider'){rect(x-e.dir*2,e.y-14+bob,13,4,'#303742')}
+   if(unit==='berserker'){rect(x+e.dir*18,e.y-27+bob,10,3,'#d3d0cb')}
+
+ }
+ if(e.hit>0){rect(x-20,e.y-43,40,3,'#ffcf65b5');rect(x-18,e.y-35,36,2,'#f9574055');for(let q=0;q<3;q++)rect(x+Math.sin(q*2+clock*43)*24,e.y-23-q*7,2,2,'#ffbf55')}
+ if(!heavy&&e.hp<e.max)healthbar(x-14,e.y-(fly?39:turret?52:prof.hitH+9),28,e.hp/e.max);
+ if(e.stun>0){const sy=e.y-(walker?prof.hitH+16:64);rect(x-12,sy,25,4,'#7beee5');text('EMP',x-9,sy-3,8,'#7beee5')}
+ }}
+function healthbar(x,y,w,r){rect(x,y,w,4,'#0d0b13');rect(x+1,y+1,(w-2)*Math.max(0,r),2,'#e65d47')}
+
+// v1.0.4 — Full animated body frames plus independently aimable rifle.
+// Body uses compact, anatomical eight-pose gait; the weapon has one explicit
+// muzzle transform shared with shooting physics and effects.
+function player(){
+ const pose=heroPose();
+ const gun=rifleGeometry();p.face=gun.facing;
+ const key=`hero_body_${pose.anim}_${pose.frame}_${p.face>0?'r':'l'}`;
+ const sx=p.x-camera-42,sy=p.y-72;
+ if(p.dash>0){
+   // A fleeting ghost of the *actual prone pose*, not a standing cutout.
+   c.save();c.globalAlpha=.12;image(key,sx-p.face*12,sy);c.restore();
+ }
+ if(p.hurt>0&&Math.floor(p.hurt*14)%2===0){
+   c.save();c.globalAlpha=.75;image(key,sx,sy);c.restore();
+ }else image(key,sx,sy);
+ if(jet&&!p.ground&&p.jumps>=2){
+   c.save();const glow=c.createRadialGradient(p.x-camera,p.y-8,1,p.x-camera,p.y-8,26);glow.addColorStop(0,'#75ddff60');glow.addColorStop(1,'#468eff00');c.fillStyle=glow;c.fillRect(p.x-camera-34,p.y-42,68,68);c.restore();
+   const flick=Math.floor(clock*24)%4;
+   rect(p.x-camera-14,p.y-6+flick,5,10+flick,'#ff9a18');
+   rect(p.x-camera+7,p.y-4+flick,4,10+flick,'#ffd82b');
+ }
+ // Dive frames carry their own tucked rifle and do not spawn muzzle flashes.
+ const rifle=p.dash>0?null:art[`hero_gun_${p.face>0?'r':'l'}`];
+ if(rifle?.naturalWidth){
+    c.save();c.translate(gun.pivotX-camera,gun.pivotY);c.rotate(gun.rotation);
+    c.drawImage(rifle,-gun.artPivotX,-gun.artPivotY);c.restore();
+ }
+ if(p.fire>0&&p.dash<=0){
+   const frame=Math.max(0,Math.min(3,Math.floor((.165-p.fire)/.041)));
+   const flash=art[`muzzle_flash_${frame}`];
+   if(flash?.naturalWidth){
+      c.save();c.translate(gun.muzzleX-camera,gun.muzzleY);c.rotate(gun.theta);
+      c.drawImage(flash,0,-flash.height/2);c.restore();
+   }
+ }
+ // 1-frame landing compression cue, strictly on the floor contact plane.
+ if(p.land>.16&&p.ground){
+   const x=p.x-camera;
+   rect(x-23,p.y,9,1,'#b29b75aa');rect(x+13,p.y,9,1,'#b29b75aa');
+ }
+}
+function drawBullets(){for(const b of bullets){let x=b.x-camera;if(x<-18||x>498)continue;
+ if(b.team===0){c.strokeStyle='#ffed84';c.lineWidth=2;c.beginPath();c.moveTo(x,b.y);c.lineTo(x-b.vx/460*8,b.y-(b.vy||0)/460*8);c.stroke();rect(x,b.y,2,2,'#fff4bb')}
+ else if(b.rocket){rect(x-15,b.y-2,9,3,'#c1462a55');rect(x-9,b.y-2,7,4,'#c1462a77');rect(x-4,b.y-3,9,7,'#f05d3b');rect(x,b.y-1,3,3,'#ffd09d');rect(x-13,b.y-1,5,2,'#ff8d5a44')}
+ else{rect(x-6,b.y-1,4,2,'#ff725933');rect(x-3,b.y-2,7,5,'#ee4a3a');rect(x-1,b.y-1,3,2,'#ffd09d')}
+ }
+ if(orbital){let x=orbital.x-camera;rect(x-2,9,4,222,`rgba(255,110,45,${.22+Math.abs(Math.sin(clock*23))*.3})`);rect(x-18,226,36,2,'#ffc21c');text('INBOUND',x-27,80,9,'#ff6d4f')}}
+function drawEMP(){if(pulseFx<=0)return;const cx=p.x-camera,cy=p.y-25,r=160*(1-pulseFx/.48)+8;c.save();c.strokeStyle=`rgba(116,251,233,${pulseFx/.48*.8})`;c.lineWidth=3;c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.stroke();c.lineWidth=1;c.beginPath();c.arc(cx,cy,r+6,0,Math.PI*2);c.stroke();c.restore()}
+function drawParticles(){for(const z of particles){let x=z.x-camera;if(x<0||x>480)continue;rect(x,z.y,z.s,z.s,z.color)}}
+function currentLocation(){return sector==='transit'?'FREIGHT CONDUIT 09':sector==='pumpworks'?'FLOODED PUMPWORKS':sector==='refuge'?'SHELTER TWELVE':sector==='blacksite'?'BLACKSITE ZERO':sector==='reactor'?'REACTOR CORE':sector==='sublevel'?'MAINTENANCE WORKS':sector==='archive'?'HIDDEN ARCHIVE':p.x>2565?'WARDEN CHAMBER':p.x>1907?'SECURITY PERIMETER':p.x>1343?'DELTA-9 UPLINK':p.x>765?'SIEGE WORKS':'COLONY PERIMETER'}
+function missionObjective(){
+ if(sector==='transit')return {label:freightA&&freightB?'ENTER THE PUMPWORKS':'RESTORE FREIGHT JUNCTIONS',count:Number(freightA)+Number(freightB),total:2};
+ if(sector==='pumpworks')return {label:pumpA&&pumpB?'REACH SHELTER TWELVE':'STABILIZE FLOODED PUMPS',count:Number(pumpA)+Number(pumpB),total:2};
+ if(sector==='refuge')return {label:shelterSignal?'FIND THE COLONY SURVIVORS':'RESTORE SHELTER COMMS',count:Number(shelterSignal),total:1};
+ if(sector==='blacksite')return {label:switchA&&switchB?'ENTER REACTOR ACCESS':'RESTORE POWER JUNCTIONS',count:Number(switchA)+Number(switchB),total:2};
+ if(sector==='reactor')return {label:sentinelDead?'FIND THE FREIGHT TUNNEL':reactorOff?'DESTROY THE SENTINEL':'DISABLE COOLANT REGULATOR',count:Number(reactorOff),total:1};
+ if(sector==='sublevel')return {label:breach?'RETURN WITH THE ARC CUTTER':'RECOVER THE ARC CUTTER',count:Number(breach),total:1};
+ if(sector==='archive')return {label:armor?'RETURN TO THE SURFACE':'RETRIEVE CLASSIFIED EVIDENCE',count:Number(armor),total:1};
+ return {label:bossDead?'ENTER BLACKSITE ZERO':bossAwake?'ELIMINATE THE WARDEN':comms?'REACH WARDEN CHAMBER':'RESTORE COLONY COMMUNICATIONS',count:Number(comms),total:1};
+}
+function hud(){
+ const obj=missionObjective(),place=currentLocation();
+ // One continuous, three-zone tactical ribbon instead of separate stacked HUD blocks.
+ rect(3,3,174,35,'#09141ef1');rect(3,3,174,2,'#e7be50');
+ image('helldiver_emblem',11,9,27,24);
+ text('VITALS',47,12,8,'#a9bdc6');
+ for(let i=0;i<p.maxHp;i++){const x=47+i*12;rect(x,16,10,6,i<p.hp?(p.hp<=2?'#f46e59':'#f1ca56'):'#3a424c');rect(x,16,10,1,i<p.hp?'#fff1ae':'#68717c')}
+ text('AR-23  '+String(p.ammo).padStart(2,'0')+'/18',47,32,11,p.ammo<=4?'#ff977d':'#f2e2c2');
+ if(p.reload>0){rect(132,24,36,4,'#3b4951');rect(132,24,36*(1-p.reload/.9),4,'#f1ce67');text('RELOAD',134,20,7,'#ffc788')}
+ else if(p.ammo<=4)text('LOW',143,17,8,'#ff977d');
+ rect(181,3,115,35,'#0d1722f2');rect(181,3,115,2,'#a2b9ae');
+ text('SUPPORT SYSTEMS',188,12,8,'#a9bdc6');
+ text(comms?(stratCd>0?`ORBITAL ${Math.ceil(stratCd)}S`:'ORBITAL READY'):'ORBITAL OFFLINE',188,23,9,comms?'#f6ca62':'#9d9b9d');
+ text(emp?`EMP  ${pulseCd>0?Math.ceil(pulseCd)+'S':'READY'}`:'EMP  LOCKED',188,33,8,emp?'#8fe1d1':'#788b94');
+ rect(300,3,177,35,'#0d1722f2');rect(300,3,177,2,'#8bb5b6');
+ text('SECTOR  /  '+(['transit','pumpworks','refuge'].includes(sector)?'ACT III':['blacksite','reactor'].includes(sector)?'ACT II':'ACT I'),307,12,8,'#9fb9bd');
+ text(place,307,24,10,'#f0deb8');text('[ M ] MAP',468,34,7,'#b6ccd0','right');
+ rect(307,29,111,3,'#2b3e47');rect(307,29,111*clamp(p.x/roomWidth(),0,1),3,'#efc35a');
+ // Main goal is compact and always visible; progress has a true objective count.
+ const complete=obj.count===obj.total;
+ rect(3,42,287,27,'#101b26e7');
+ rect(3,42,3,27,complete?'#8edcba':'#dfb750');
+ text(complete?'✓ OBJECTIVE READY':'◆ CURRENT OBJECTIVE',11,53,8,complete?'#9de7c5':'#e4c56d');
+ text(obj.label,11,64,10,'#f6e9d2');
+ text(`${obj.count}/${obj.total}`,279,54,8,'#a4c5c6','right');
+ // Small, unobtrusive location / intel readout at the bottom edge.
+ rect(3,255,223,12,'#101923c8');rect(3,255,2,12,'#c7a94f');
+ text(place,10,264,8,'#e6d2a5');text(`INTEL ${intel.length}/${logs.length}`,216,264,8,'#99b6b9','right');
+ if(showTutorialHints&&tutorial>0&&state==='playing')panel((document.body.classList.contains('bel-touch-active')||document.body.classList.contains('bel-touch-on'))?'MOVE  •  AIM + FIRE  •  JUMP  •  USE':'WASD MOVE  •  MOUSE FIRE  •  SPACE JUMP  •  E USE',68,79);
+ if(notifyCd>0&&state==='playing'){const wide=Math.min(340,notify.length*5.8+25),xx=(W-wide)/2;rect(xx,80,wide,23,'#152632f4');rect(xx,80,wide,2,'#f2c258');text(notify,xx+11,95,10,'#fff0ca')}
+ const boss=enem.find(e=>(e.kind==='warden'||e.kind==='sentinel')&&e.hp>0&&((e.kind==='warden'&&bossAwake)||(e.kind==='sentinel'&&sentinelAwake)));
+ if(boss&&state==='playing'){
+  rect(118,230,244,21,'#130c18e9');rect(118,230,244,2,'#e26c57');
+  text(boss.kind==='warden'?'AUTOMATON WARDEN':'REACTOR SENTINEL',125,240,9,'#ffb39d');
+  rect(125,243,229,4,'#4a2d38');rect(125,243,229*Math.max(0,boss.hp/boss.max),4,'#f47b62');
+ }
+ if(stratMode){rect(118,78,244,91,'#101924fa');rect(118,78,244,3,'#ffcc55');text('ORBITAL // PRECISION STRIKE',132,98,12,'#ffe29a');for(let i=0;i<4;i++){rect(153+i*45,112,32,29,i<stratProg?'#c9a84a':'#273843');text(['↑','→','↓','↑'][i],163+i*45,132,17,i<stratProg?'#17242e':'#dfc18a')}text('Q TO CANCEL  ·  ENTER DIRECTION CODE',137,157,9,'#a5c6c9')}
+}
+// v1.0.17: each recurring transmission source has a full 16-bit-style portrait.
+// Names remain meaningful: intercepted anonymous signals aren't assumed to be
+// the same civilian until the story explicitly identifies the sender.
+const RADIO_IDENTITIES={
+ radio_command:{channel:'FLEET COMMAND',accent:'#f2c75e'},
+ radio_helldiver:{channel:'FIELD OPERATIVE',accent:'#e2c457'},
+ radio_survivor:{channel:'SHELTER TWELVE',accent:'#70dfd4'},
+ radio_automaton:{channel:'HOSTILE UPLINK',accent:'#f27b69'},
+ radio_warden:{channel:'WARDEN UNIT',accent:'#f07b57'},
+ radio_sentinel:{channel:'REACTOR SENTINEL',accent:'#f29765'},
+ radio_technician:{channel:'SYSTEMS / ARCHIVE',accent:'#84cbd7'},
+ radio_unknown:{channel:'UNIDENTIFIED',accent:'#8db5e2'}
+};
+function radioPortrait(speaker){
+ const u=String(speaker).toUpperCase();
+ if(u.includes('SENTINEL'))return 'radio_sentinel';
+ if(u.includes('WARDEN'))return 'radio_warden';
+ if(u.includes('AUTOMATON COMMAND')||u.includes('AUTOMATON LINK'))return 'radio_automaton';
+ if(u.includes('HELLDIVER'))return 'radio_helldiver';
+ if(u.includes('INTERCEPTED TRANSMISSION')||u.includes('UNKNOWN TRANSMISSION'))return 'radio_unknown';
+ if(u.includes('SHELTER TWELVE // SECURE')||u.includes('SURVIVOR //')||u.includes('SURVIVOR MESSAGE'))return 'radio_survivor';
+ if(u.startsWith('ACT ')||u.includes('MISSION CONTROL')||u.includes('SES JUDGMENT OF DAWN'))return 'radio_command';
+ return 'radio_technician';
+}
+function dialogue(){
+ const speaker=dialog[page][0],portrait=radioPortrait(speaker);
+ const identity=RADIO_IDENTITIES[portrait]||RADIO_IDENTITIES.radio_technician;
+ const accent=identity.accent;
+ rect(0,0,W,39,'#080610f7');rect(0,16,W,2,'#c19a2f');text('PRIORITY SIGNAL // ENCRYPTED',19,31,9,'#a997b9');rect(0,255,W,15,'#070510e8');
+ rect(12,151,456,104,'#0b0b19f3');rect(12,151,456,2,'#deaf30');rect(12,254,456,2,'#554052');
+ // Portrait display: uninterrupted face rather than a small faction glyph.
+ rect(19,163,76,85,'#111b25');rect(19,163,76,2,accent);
+ rect(22,167,70,69,'#2a3340');
+ image(portrait,25,170,64,64);
+ rect(22,236,70,10,'#111c28');rect(22,236,70,1,accent);
+ text(identity.channel,57,244,7,accent,'center');
+ rect(100,169,3,68,accent);text('◆ ENCRYPTED FIELD COMMS',111,167,9,'#8b819b');
+ text(speaker,112,186,11,accent);
+ const reveal=Math.floor(dialogAge*55),line1=dialog[page][1],line2=dialog[page][2];
+ text(line1.slice(0,reveal),112,207,9,'#efdfca');text(line2.slice(0,Math.max(0,reveal-line1.length)),112,224,9,'#efdfca');
+ for(let i=0;i<26;i++){const h=2+Math.round(Math.abs(Math.sin(clock*6+i*1.8))*((i*7)%7+2));rect(114+i*5,242-h,2,h,portrait==='radio_survivor'?'#78d6d566':'#e9a83d66')}
+ text(`[ ENTER ] CONTINUE  ${page+1}/${dialog.length}`,318,246,9,'#c4b2c9');
+}
+function overlayCenter(lines){rect(0,0,W,H,'#0b0715df');for(const row of lines)text(row[0],240,row[1],row[2],row[3]||'#f0e4c7','center')}
+function drawMap(){
+ rect(0,0,W,H,'#080d13ba');rect(24,24,432,224,'#111e29f9');rect(24,24,432,3,'#e0b94c');
+ text('SECTOR TOPOLOGY',39,45,16,'#ffdd80');text('FIELD NETWORK / DELTA-9',441,45,9,'#92b5b6','right');
+ rect(36,53,406,1,'#52636a');
+ text('ACT I   //   COLONY PERIMETER → WARDEN',39,67,9,'#c7bfaa');
+ rect(39,71,402,21,'#243440');rect(39,71,402*(sector==='main'?Math.max(.06,p.x/WORLD):bossDead?1:.1),21,'#526772');
+ rect(39,71,402,2,'#bf9d47');text('SURFACE RELAY / MAIN APPROACH',48,85,10,'#f4e3c1');
+ if(sector==='main')rect(39+clamp(p.x/WORLD,0,1)*398,69,4,25,'#ffe17d');
+ text('ACT II   //   UNDERGROUND FACILITIES',39,107,9,'#c7bfaa');
+ const node=(name,key,x,y,w,complete)=>{
+  const here=sector===key,known=!!visited[key];
+  rect(x,y,w,25,here?'#be9d4e':known?'#34555d':'#26333c');rect(x,y,w,2,here?'#fff1b5':known?'#80c3be':'#52656d');
+  text(name,x+7,y+16,9,here?'#17252b':known?'#d8f0e7':'#a6b2b7');
+  if(complete)rect(x+w-9,y+8,4,9,'#8fe1bb');
+ };
+ rect(110,120,20,2,'#637983');rect(217,120,11,2,'#637983');rect(336,120,12,2,'#637983');
+ node('MAINTENANCE','sublevel',39,114,89,breach);node('ARCHIVE','archive',134,114,80,armor);
+ node('BLACKSITE','blacksite',225,114,111,switchA&&switchB);node('REACTOR','reactor',345,114,95,sentinelDead);
+ text('ACT III   //   THE SURVIVORS BELOW',39,157,9,'#c7bfaa');
+ rect(161,171,19,2,'#647c80');rect(309,171,19,2,'#647c80');
+ node('FREIGHT','transit',39,163,119,freightA&&freightB);node('PUMPWORKS','pumpworks',181,163,123,pumpA&&pumpB);
+ node('SHELTER 12','refuge',326,163,114,survivorsFound);
+ rect(36,199,406,1,'#52636a');
+ text('CURRENT: '+currentLocation(),40,215,9,'#ffe0a2');text('INTEL '+intel.length+'/'+logs.length,439,215,9,'#91c7c4','right');
+ text('GOLD = CURRENT   /   TEAL = DISCOVERED',40,234,8,'#91abb1');text('M / ESC  CLOSE',438,234,9,'#efce78','right');
+}
+function pauseMenu(){
+ rect(0,0,W,H,'#06101cbd');rect(94,36,292,211,'#111f2af6');rect(94,36,292,3,'#ecc659');
+ text('FIELD OPERATIONS  /  PAUSED',111,57,11,'#9bc4c4');
+ text('MISSION PAUSED',111,87,21,'#ffe1a0');
+ text(currentLocation(),111,103,9,'#bad5d2');rect(110,109,257,1,'#55636a');
+ menuItems().forEach((item,i)=>menuButton(item,i));
+ text('ESC RESUME   ·   ↑ ↓ NAVIGATE   ·   ENTER SELECT',112,254,8,'#b1c3c8');
+}
+function victoryMenu(){
+ rect(0,0,W,H,'#08131bdc');rect(69,22,342,229,'#10232bed');rect(69,22,342,3,'#e8c356');
+ image('helldiver_emblem',212,33,55,55);
+ text('OPERATION COMPLETE',240,106,21,'#ffe2a2','center');
+ text('SHELTER TWELVE // SURVIVORS FOUND',240,123,10,'#9ce6bc','center');
+ text('THE TRUTH HAS REACHED THE FLEET',240,142,10,'#b3c8cc','center');
+ text(`HOSTILES ${kills}    /    REDEPLOYS ${deaths}`,240,158,10,'#e1c68f','center');
+ menuItems().forEach((item,i)=>{const r={x:112,y:175+i*30,w:256,h:25};const active=i===menuFocus;rect(r.x,r.y,r.w,r.h,active?'#d6b254':'#223841');text(item.label,240,r.y+17,11,active?'#1b2830':'#f5e4bc','center')});
+}
+function render(){c.imageSmoothingEnabled=false;backdrop();if(state==='title'){title();return}c.save();if(shake>0&&!reduceEffects)c.translate(Math.round((Math.random()-.5)*shake),Math.round((Math.random()-.5)*shake));ambience();scenery();phase4EnvironmentalStory();phase4FansAndDrives();automatonMarkings();atmosphericLighting();phase4AirAndLights();platforms();nearPlatformDetail();interactionSignals();objects();drawEnemies();drawBullets();player();drawEMP();drawParticles();c.restore();if(state!=='victory')hud();if(mouseSeen>clock&&state==='playing'&&controlsPanel.hidden){const x=mouseX,y=mouseY;c.strokeStyle='#f8d14e';c.lineWidth=1;c.beginPath();c.moveTo(x-8,y);c.lineTo(x-3,y);c.moveTo(x+3,y);c.lineTo(x+8,y);c.moveTo(x,y-8);c.lineTo(x,y-3);c.moveTo(x,y+3);c.lineTo(x,y+8);c.stroke();} if(state==='dialogue')dialogue();else if(state==='pause')pauseMenu();else if(state==='victory')victoryMenu();else if(mapOpen)drawMap();if(flash>0&&!reduceEffects)rect(0,0,480,270,`rgba(255,166,89,${flash*.24})`)}
+// Optional touch-only battery saver: halved draw rate, no simulation while hidden.
+// Preserve desktop responsiveness and never alter the world physics constants.
+window.belMobilePowerSave=false;
+let last=0;function frame(ms){
+ if(document.hidden){last=ms;requestAnimationFrame(frame);return}
+ if(window.belMobilePowerSave && document.body.classList.contains('bel-touch-active') && ms-last<1000/30-1){requestAnimationFrame(frame);return}
+ const dt=Math.min((ms-last)/1000||.016,.034);last=ms;
+ pollPad();update(dt);render();requestAnimationFrame(frame)
+}requestAnimationFrame(frame);
+canvas.focus();
+</script>
+<script src="../mobile/touch-controls.js?v=1.0.13"></script>
+</body>
+</html>

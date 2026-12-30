@@ -33,6 +33,12 @@ Three original compositions give the campaign its musical identity:
 
 The browser campaign is the primary playable version. The repository also preserves complete release archives and an earlier Godot companion prototype.
 
+## Development
+
+The game source lives in [`game/`](game/), starting from v1.0.17. The browser game is `game/browser-demo/index.html`, and it loads files from `game/art`, `game/audio`, and `game/mobile`.
+
+Pushing a change under `game/` to `main` publishes it to GitHub Pages. The release ZIPs, `release-parts/`, and the top-level `mobile/` folder are historical archives. **Uploading a new ZIP no longer publishes the game.**
+
 ---
 
 *HE​​LLDIVERS: Behind Enemy Lines* is an independent, unofficial fan project and is not affiliated with or endorsed by Arrowhead Game Studios or Sony Interactive Entertainment. HELLDIVERS and related names, designs, and setting belong to their respective rights holders.

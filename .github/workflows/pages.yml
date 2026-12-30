@@ -3,14 +3,12 @@ on:
   push:
     branches: [main]
     paths:
-      - 'Helldivers_Behind_Enemy_Lines_v*.zip'
-      - 'release-parts/**'
-      - 'mobile/**'
+      - 'game/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -25,65 +23,21 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Check out archived releases
+      - name: Check out game source
         uses: actions/checkout@v6
 
-      - name: Verify and restore v1.0.4 complete release
+      - name: Stage browser game
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -d release-parts/v1.0.4 ]]; then
-            archive="Helldivers_Behind_Enemy_Lines_v1.0.4.zip"
-            expected_sha="1e192552c658addc22cc767eb168543c3366839a44fae50c23450e4b07d08662"
-            if [[ ! -f "$archive" ]]; then
-              shopt -s nullglob
-              parts=(release-parts/v1.0.4/part*.bin)
-              if (( ${#parts[@]} != 20 )); then
-                echo "::error::Expected 20 v1.0.4 archive parts, found ${#parts[@]}."
-                exit 1
-              fi
-              cat "${parts[@]}" > "$archive"
-            fi
-            echo "$expected_sha  $archive" | sha256sum -c -
-            unzip -tq "$archive"
-            if ! git ls-files --error-unmatch "$archive" >/dev/null 2>&1; then
-              git config user.name "github-actions[bot]"
-              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git add "$archive"
-              git commit -m "Archive complete Behind Enemy Lines v1.0.4"
-              if ! git push origin HEAD:main; then
-                echo "::warning::The complete ZIP was staged for deployment but could not be committed back to main. All 20 archived parts remain in GitHub."
-              fi
-            fi
-          fi
-
-      - name: Extract latest complete browser build
-        shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          releases=(Helldivers_Behind_Enemy_Lines_v*.zip)
-          if (( ${#releases[@]} == 0 )); then
-            echo "::error::Upload a complete Helldivers_Behind_Enemy_Lines_v*.zip to the repository root first."
-            exit 1
-          fi
-          latest="$(printf '%s\n' "${releases[@]}" | sort -V | tail -n 1)"
-          echo "Publishing release: $latest"
-          mkdir -p _unpacked _site
-          unzip -q "$latest" -d _unpacked
-          browser_index="$(find _unpacked -type f -path '*/browser-demo/index.html' -print -quit)"
-          if [[ -z "$browser_index" ]]; then
-            echo "::error::The ZIP does not contain browser-demo/index.html."
-            exit 1
-          fi
-          game_root="$(dirname "$(dirname "$browser_index")")"
-          for asset_dir in art audio browser-demo; do
-            if [[ ! -d "$game_root/$asset_dir" ]]; then
-              echo "::error::Missing $asset_dir directory in the complete release ZIP."
+          for required in browser-demo/index.html mobile/touch-controls.js mobile/touch-controls.css; do
+            if [[ ! -f "game/$required" ]]; then
+              echo "::error::Missing game/$required."
               exit 1
             fi
-            cp -a "$game_root/$asset_dir" _site/
           done
+          mkdir -p _site
+          cp -a game/art game/audio game/browser-demo game/mobile _site/
           printf '%s\n' \
             '<!doctype html>' \
             '<html lang="en"><head><meta charset="utf-8">' \
@@ -93,30 +47,6 @@ jobs:
             '<body><a href="./browser-demo/index.html">Play Behind Enemy Lines</a></body></html>' \
             > _site/index.html
           touch _site/.nojekyll
-          test -f _site/browser-demo/index.html
-          # New releases carry their own matching mobile control files.
-          # For older archives only, retain the repository-level mobile fallback.
-          if [[ -d "$game_root/mobile" ]]; then
-            cp -a "$game_root/mobile" _site/mobile
-          elif [[ -f mobile/touch-controls.js && -f mobile/touch-controls.css ]]; then
-            mkdir -p _site/mobile
-            cp mobile/touch-controls.js mobile/touch-controls.css _site/mobile/
-          fi
-          if [[ -f _site/mobile/touch-controls.js && -f _site/mobile/touch-controls.css ]]; then
-            # Patch references only for old releases that predate bundled controls.
-            python3 - <<'PY'
-          from pathlib import Path
-          page = Path("_site/browser-demo/index.html")
-          content = page.read_text(encoding="utf-8")
-          css = '<link rel="stylesheet" href="../mobile/touch-controls.css">'
-          js = '<script src="../mobile/touch-controls.js"></script>'
-          if '../mobile/touch-controls.css' not in content:
-              content = content.replace("</head>", css + "\n</head>", 1)
-          if '../mobile/touch-controls.js' not in content:
-              content = content.replace("</body>", js + "\n</body>", 1)
-          page.write_text(content, encoding="utf-8")
-          PY
-          fi
           echo "Browser game staged successfully."
 
       - name: Configure GitHub Pages

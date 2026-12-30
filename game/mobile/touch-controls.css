@@ -1,0 +1,212 @@
+/* Behind Enemy Lines — responsive dual-thumb controls, version 1.0.11 */
+#belTouchToggle { display:none; padding:7px 10px; border:1px solid #a78539; color:#ffe18a; background:#21172c; font:700 11px system-ui,sans-serif; letter-spacing:.04em; border-radius:5px; }
+body.bel-touch-available #belTouchToggle { display:inline-flex; align-items:center; gap:5px; }
+body.bel-touch-active { justify-content:flex-start; gap:4px; padding:5px 0 max(3px, env(safe-area-inset-bottom)); overscroll-behavior:contain; }
+body.bel-touch-active header { width:min(98vw,1120px); justify-content:center; gap:7px; font-size:10px; }
+body.bel-touch-active header span { display:none; }
+body.bel-touch-active #shell { width:min(98vw,calc((100dvh - 46px)*16/9),1120px); max-width:100%; touch-action:none; }
+body.bel-touch-active #shell canvas { touch-action:none; cursor:default; }
+body.bel-touch-active footer { display:none; }
+#belTouchControls { position:absolute; inset:0; z-index:8; pointer-events:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+#belTouchControls[hidden], #belTouchControls [hidden], #tcTools[hidden] { display:none!important; }
+#belTouchControls button { appearance:none; -webkit-appearance:none; border:2px solid rgba(244,203,82,.65); border-radius:12px; background:rgba(23,17,39,.76); color:#ffe6a1; font:800 clamp(10px,1.3vw,15px) system-ui,sans-serif; letter-spacing:.03em; text-shadow:0 1px 2px #000; box-shadow:0 1px 0 #fff2 inset, 0 2px 9px #0007; touch-action:none; -webkit-tap-highlight-color:transparent; pointer-events:auto; padding:0; display:flex; align-items:center; justify-content:center; }
+#belTouchControls button:focus-visible { outline:3px solid #fbd238; outline-offset:2px; }
+#belTouchControls button.pressed, #belTouchControls button:active { background:rgba(238,176,54,.85); color:#1c1325; transform:scale(.96); }
+header #tcTools { display:flex; align-items:center; flex-wrap:nowrap; gap:4px; }
+header #tcTools button { appearance:none; -webkit-appearance:none; border:1px solid rgba(244,203,82,.65); border-radius:6px; background:#21172c; color:#ffe6a1; font:800 10px system-ui,sans-serif; letter-spacing:.02em; padding:0 6px; height:29px; min-width:43px; touch-action:none; -webkit-tap-highlight-color:transparent; }
+header #tcTools button.pressed, header #tcTools button:active { background:#eeba50; color:#1a1125; }
+header #tcTools button.tc-locked { opacity:.4; }
+#belTouchControls .tc-dpad { position:absolute; left:max(8px,env(safe-area-inset-left)); bottom:8px; width:clamp(112px,16vw,167px); height:clamp(110px,15.5vw,165px); pointer-events:none; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:3px; }
+#belTouchControls .tc-dpad button { min-width:0; min-height:0; font-size:clamp(16px,2.2vw,26px); border-radius:11px; }
+#belTouchControls .tc-dpad [data-key="arrowup"] { grid-column:2; grid-row:1; }
+#belTouchControls .tc-dpad [data-key="arrowleft"] { grid-column:1; grid-row:2; }
+#belTouchControls .tc-dpad [data-key="arrowright"] { grid-column:3; grid-row:2; }
+#belTouchControls .tc-dpad [data-key="arrowdown"] { grid-column:2; grid-row:3; }
+#belTouchControls .tc-dpad-center { grid-column:2; grid-row:2; border:1px solid #80663b88; border-radius:8px; background:#140f1ab0; color:#ffe38a; display:flex; align-items:center; justify-content:center; font:bold 8px monospace; text-align:center; line-height:1.25; }
+#belTouchControls .tc-aim { position:absolute; bottom:8px; right:max(10px,env(safe-area-inset-right)); width:clamp(116px,16vw,169px); height:clamp(116px,16vw,169px); border:2px solid #df584bbb; border-radius:50%; pointer-events:auto; background:radial-gradient(circle,#461e2e99 0 21%,#1c142bba 62%,#110b1bcc 100%); touch-action:none; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; box-shadow:0 0 16px #f34a3122 inset, 0 0 2px 2px #0008; }
+#belTouchControls .tc-aim-ring { position:absolute; inset:16%; border:1px dashed #faac847e; border-radius:50%; pointer-events:none; }
+#belTouchControls .tc-aim-knob { position:absolute; width:33%; height:33%; border-radius:50%; border:2px solid #ffbe7e; background:#d95a4eaf; box-shadow:0 0 15px #fe5d4785; pointer-events:none; transform:translate(0,0); }
+#belTouchControls .tc-aim-label { pointer-events:none; position:absolute; bottom:10px; font:bold clamp(9px,1.1vw,12px) system-ui,sans-serif; letter-spacing:.05em; color:#ffd6ae; text-shadow:0 2px 3px #000; }
+#belTouchControls .tc-aim.is-aiming { border-color:#ffd04a; box-shadow:0 0 15px #ffac417c inset; }
+#belTouchControls .tc-actions { position:absolute; right:max(14px,env(safe-area-inset-right)); bottom:calc(clamp(116px,16vw,169px) + 14px); display:flex; gap:6px; align-items:center; pointer-events:none; }
+#belTouchControls .tc-actions button { min-width:clamp(47px,6.5vw,74px); height:clamp(43px,5.4vw,60px); padding:0 4px; }
+#belTouchControls .tc-actions [data-action="jump"] { background:#a98225dc; border-color:#ffe878; color:#140d1e; font-size:clamp(11px,1.5vw,15px); }
+#belTouchControls .tc-actions [data-action="dive"] { background:#394057d6; }
+#belTouchControls .tc-actions [data-action="interact"] { background:#225c58d4; border-color:#80dbca; }
+#belTouchControls .tc-center-stage { position:absolute; top:48%; left:50%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none; text-align:center; }
+#belTouchControls .tc-center-stage[hidden] { display:none!important; }
+#belTouchControls .tc-center-stage button { min-width:clamp(130px,20vw,200px); min-height:53px; padding:8px 18px; border-color:#ffdc62; background:#6b4926ea; font-size:16px; }
+#belTouchControls .tc-center-stage button.tc-secondary { background:#1a313acc; border-color:#7bd4ce; font-size:12px; min-height:42px; }
+#belTouchControls .tc-portrait-advice { display:none; position:absolute; left:50%; top:3px; transform:translateX(-50%); text-align:center; white-space:nowrap; background:#0c091acc; color:#f5d586; border:1px solid #c8a24388; padding:5px 9px; font:bold 9px system-ui,sans-serif; border-radius:6px; pointer-events:none; }
+#belTouchControls .tc-strat-hint { position:absolute; left:50%; bottom:10%; transform:translateX(-50%); color:#ffe18c; background:#26162ddf; border:1px solid #c9a443; border-radius:6px; font:800 11px system-ui,sans-serif; white-space:nowrap; padding:5px 9px; pointer-events:none; }
+#belTouchControls .tc-strat-hint[hidden] { display:none!important; }
+#belTouchControls .tc-layer[hidden] { display:none!important; }
+@media (max-width:900px) and (orientation:landscape) {
+ body.bel-touch-active header { height:28px; padding:0 4px; font-size:9px; }
+ body.bel-touch-active #shell { width:min(99vw,calc((100dvh - 36px)*16/9)); }
+ header #tcTools button { min-width:39px; height:27px; padding:0 3px; font-size:9px; }
+ #belTouchControls .tc-dpad { width:118px; height:118px; bottom:5px; }
+ #belTouchControls .tc-aim { width:120px; height:120px; bottom:5px; }
+ #belTouchControls .tc-actions { bottom:128px; gap:4px; }
+ #belTouchControls .tc-actions button { min-width:52px; height:43px; }
+}
+@media (max-width:700px) and (orientation:portrait) {
+ body.bel-touch-active #shell { width:100vw; }
+ body.bel-touch-active header strong { font-size:10px; }
+ #belTouchControls .tc-portrait-advice { display:block; }
+ header #tcTools { justify-content:center; flex-wrap:wrap; }
+ header #tcTools button { min-width:40px; height:28px; font-size:9px; }
+ #belTouchControls .tc-actions { bottom:84px; }
+ #belTouchControls .tc-actions button { min-width:43px; height:35px; font-size:9px; }
+ #belTouchControls .tc-dpad { width:78px; height:78px; bottom:2px; left:4px; gap:1px; }
+ #belTouchControls .tc-dpad button { font-size:11px; border-radius:5px; }
+ #belTouchControls .tc-dpad-center { font-size:6px; }
+ #belTouchControls .tc-aim { width:81px; height:81px; bottom:2px; right:4px; }
+ #belTouchControls .tc-aim-label { font-size:7px; bottom:4px; }
+ #belTouchControls .tc-center-stage { top:51%; }
+ #belTouchControls .tc-center-stage button { min-width:120px; min-height:41px; font-size:12px; }
+}
+@media (prefers-reduced-motion:reduce) { #belTouchControls button { transition:none; } }
+
+/* iPadOS Safari: active play surface must not act like selectable webpage text. */
+html:has(body.bel-touch-active) { overscroll-behavior:none; overflow:hidden; }
+body.bel-touch-active {
+  position:fixed; inset:0; height:100dvh; min-height:0; max-height:100dvh;
+  overflow:hidden; overscroll-behavior:none; -webkit-touch-callout:none;
+  -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
+}
+body.bel-touch-active #shell,
+body.bel-touch-active #game,
+body.bel-touch-active #belTouchControls,
+body.bel-touch-active #belTouchControls *,
+body.bel-touch-active header #tcTools,
+body.bel-touch-active header #tcTools * {
+  touch-action:none!important; -ms-touch-action:none;
+  -webkit-user-select:none!important; user-select:none!important;
+  -webkit-touch-callout:none!important; -webkit-tap-highlight-color:transparent;
+}
+body.bel-touch-active #game, body.bel-touch-active #belTouchControls {
+  -webkit-user-drag:none; user-drag:none;
+}
+/* The bindings modal keeps ordinary scrolling and focus functionality. */
+body.bel-touch-active #controlsPanel { touch-action:pan-y!important; overflow-y:auto; }
+
+/* v1.0.11: primary canvas menus are tap-selectable; extra touch affordances remain reachable. */
+body.bel-touch-active #belTouchControls .tc-center-stage{top:52%;left:75%;width:24%;}
+body.bel-touch-active #belTouchControls .tc-center-stage button{min-width:min(95%,170px);min-height:42px;font-size:clamp(10px,1.4vw,14px);padding:7px 8px;}
+body.bel-touch-active #belTouchControls .tc-center-stage button.tc-secondary{font-size:10px;min-height:35px;}
+@media(max-width:700px) and (orientation:portrait){
+ body.bel-touch-active #belTouchControls .tc-center-stage{top:46%;left:74%;width:27%;gap:4px;}
+ body.bel-touch-active #belTouchControls .tc-center-stage button{min-width:90px;min-height:31px;font-size:10px;}
+}
+/* Keep browser chrome and the game inside short landscape iPhone/iPad viewports. */
+body.bel-touch-active header{min-height:0; flex-shrink:0;}
+body.bel-touch-active #belTouchControls .tc-center-stage{pointer-events:none;}
+@media(max-width:900px) and (orientation:landscape){
+ body.bel-touch-active #shell{width:min(99vw,calc((100dvh - 68px)*16/9),1120px);}
+ body.bel-touch-active header{height:auto;min-height:34px;max-height:61px;overflow:visible;}
+ body.bel-touch-active header .brand{min-width:120px;}
+ body.bel-touch-active header .brand-copy small{display:none;}
+ body.bel-touch-active header .toolbar{gap:4px;}
+ body.bel-touch-active header #tcTools{gap:3px;}
+}
+body.bel-ui-paused.bel-touch-active #belTouchControls .tc-center-stage,
+body.bel-ui-dialogue.bel-touch-active #belTouchControls .tc-center-stage{top:26%;left:75%;}
+
+/* v1.0.14 — adjustable, mirrored thumb controls and uncluttered touch header */
+body.bel-touch-active { --tc-control-scale:1; --tc-overlay-opacity:.90; }
+body.bel-touch-active #belTouchControls .tc-dpad,
+body.bel-touch-active #belTouchControls .tc-aim,
+body.bel-touch-active #belTouchControls .tc-actions { opacity:var(--tc-overlay-opacity); }
+body.bel-touch-active #belTouchControls .tc-dpad:has(.pressed),
+body.bel-touch-active #belTouchControls .tc-aim.is-aiming,
+body.bel-touch-active #belTouchControls .tc-actions:has(.pressed) { opacity:1; }
+body.bel-touch-active #belTouchControls .tc-dpad {
+  width:clamp(76px,calc(15vw * var(--tc-control-scale)),174px);
+  height:clamp(76px,calc(15vw * var(--tc-control-scale)),174px);
+}
+body.bel-touch-active #belTouchControls .tc-aim {
+  width:clamp(76px,calc(15.5vw * var(--tc-control-scale)),177px);
+  height:clamp(76px,calc(15.5vw * var(--tc-control-scale)),177px);
+}
+body.bel-touch-active #belTouchControls .tc-actions {
+  bottom:calc(clamp(76px,15.5vw * var(--tc-control-scale),177px) + 14px);
+}
+body.bel-touch-active #belTouchControls .tc-actions button {
+  min-width:clamp(41px,calc(6.3vw * var(--tc-control-scale)),80px);
+  height:clamp(36px,calc(5.1vw * var(--tc-control-scale)),66px);
+}
+body.bel-touch-active.bel-touch-lefty #belTouchControls .tc-dpad{left:auto;right:max(8px,env(safe-area-inset-right));}
+body.bel-touch-active.bel-touch-lefty #belTouchControls .tc-aim{right:auto;left:max(10px,env(safe-area-inset-left));}
+body.bel-touch-active.bel-touch-lefty #belTouchControls .tc-actions{right:auto;left:max(14px,env(safe-area-inset-left));}
+body.bel-touch-active header{padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right));}
+body.bel-touch-active header .brand-copy small{display:none;}
+body.bel-touch-active #tcSettingsBtn{border-color:#83caca;color:#c0f0e8;background:#143137;}
+#belMobileSettings{margin:14px 0 0;padding:12px;border:1px solid #526e70;background:#13222b;color:#e8dfc5;}
+#belMobileSettings h3{margin:0 0 5px;color:#f3d077;font-size:13px;letter-spacing:.1em;}
+#belMobileSettings .tc-settings-note{margin:0 0 12px;color:#bad0ce;font-size:11px;}
+#belMobileSettings .tc-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;}
+#belMobileSettings .tc-settings-grid label{display:flex;flex-direction:column;gap:5px;color:#d9d1bc;font:800 10px system-ui,sans-serif;letter-spacing:.045em;}
+#belMobileSettings select{width:100%;height:37px;padding:4px 7px;border:1px solid #799495;background:#102b33;color:#f7df99;border-radius:4px;font:700 12px system-ui,sans-serif;touch-action:manipulation;}
+#belMobileSettings .tc-settings-grid label.tc-check{flex-direction:row;align-items:center;gap:9px;letter-spacing:0;font-size:12px;min-height:35px;}
+#belMobileSettings input[type=checkbox]{accent-color:#f5ca58;width:18px;height:18px;flex-shrink:0;touch-action:manipulation;}
+#belMobileSettings .tc-settings-bottom{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #375357;}
+#belMobileSettings .tc-settings-bottom button{min-height:36px;padding:6px 10px;border:1px solid #c9a951;background:#37404b;color:#ffe5a2;font-weight:800;font-size:10px;}
+#belMobileSettings .tc-settings-bottom span{font-size:10px;color:#a7c4c7;}
+@media(max-width:900px) and (orientation:landscape){
+ body.bel-touch-active header{min-height:32px;max-height:48px;gap:5px;}
+ body.bel-touch-active header .brand{flex:0 1 auto;min-width:0;}
+ body.bel-touch-active header .brand-copy strong{font-size:10px;white-space:nowrap;}
+ body.bel-touch-active #shell{width:min(99vw,calc((100dvh - 51px)*16/9),1120px);}
+ body.bel-touch-active #belTouchControls .tc-dpad{width:calc(115px * var(--tc-control-scale));height:calc(115px * var(--tc-control-scale));}
+ body.bel-touch-active #belTouchControls .tc-aim{width:calc(118px * var(--tc-control-scale));height:calc(118px * var(--tc-control-scale));}
+ body.bel-touch-active #belTouchControls .tc-actions{bottom:calc(122px * var(--tc-control-scale) + 7px);}
+ body.bel-touch-active #belTouchControls .tc-actions button{min-width:calc(48px * var(--tc-control-scale));height:calc(40px * var(--tc-control-scale));}
+ body.bel-touch-active header #tcTools button{min-width:34px;height:28px;padding:0 4px;font-size:9px;}
+ body.bel-touch-active header #tcSettingsBtn{min-width:58px;}
+ body.bel-touch-active #controlsPanel{inset:2% 6%;max-height:95%;}
+}
+@media(max-width:700px) and (orientation:portrait){
+ body.bel-touch-active #belTouchControls .tc-dpad{width:calc(79px * var(--tc-control-scale));height:calc(79px * var(--tc-control-scale));}
+ body.bel-touch-active #belTouchControls .tc-aim{width:calc(81px * var(--tc-control-scale));height:calc(81px * var(--tc-control-scale));}
+ body.bel-touch-active #belTouchControls .tc-actions{bottom:calc(84px * var(--tc-control-scale));}
+ body.bel-touch-active #belTouchControls .tc-actions button{min-width:calc(43px * var(--tc-control-scale));height:calc(35px * var(--tc-control-scale));}
+ #belMobileSettings .tc-settings-grid{grid-template-columns:1fr;}
+}
+
+/* Compact single-row tactical header: no hidden equipment buttons on phones. */
+body.bel-touch-active header {
+  width:min(99vw,1120px);min-height:35px;max-height:47px;padding:4px 7px;
+  display:flex;flex-wrap:nowrap;justify-content:center;gap:5px;
+}
+body.bel-touch-active header .brand { flex:0 1 auto;min-width:0; }
+body.bel-touch-active header .brand-copy strong {white-space:nowrap;font-size:clamp(8px,1.2vw,12px);}
+body.bel-touch-active header .brand-mark{width:21px;height:21px;font-size:14px;}
+body.bel-touch-active header .toolbar{flex:0 0 auto;flex-wrap:nowrap;gap:4px;}
+body.bel-touch-active header #musicLevelLabel{display:none;}
+body.bel-touch-active header #tcTools{flex:0 0 auto;flex-wrap:nowrap;gap:3px;}
+body.bel-touch-active header #tcTools button{min-width:32px;height:27px;padding:0 4px;font-size:9px;}
+body.bel-touch-active header #tcSettingsBtn{min-width:57px;}
+body.bel-touch-active header #musicToggle,
+body.bel-touch-active header #controlsToggle,
+body.bel-touch-active header #belTouchToggle{padding:4px 6px;min-height:27px;height:27px;font-size:9px;white-space:nowrap;}
+body.bel-touch-active #shell{width:min(99vw,calc((100dvh - 48px)*16/9),1120px);}
+#belMobileSettings .tc-music-control{grid-column:span 2;display:flex;flex-direction:row!important;align-items:center;gap:12px;}
+#belMobileSettings .tc-music-control input{width:min(260px,65%);accent-color:#e9c65c;touch-action:pan-x;}
+@media(max-width:900px) and (orientation:landscape){
+ body.bel-touch-active header{max-height:40px;}
+ body.bel-touch-active #shell{width:min(99vw,calc((100dvh - 43px)*16/9),1120px);}
+ body.bel-touch-active header .brand-copy strong{font-size:9px;letter-spacing:.02em;}
+ body.bel-touch-active header .brand-mark{display:none;}
+ body.bel-touch-active header #tcTools button{min-width:30px;height:25px;font-size:8px;padding:0 3px;}
+ body.bel-touch-active header #tcSettingsBtn{min-width:51px;}
+ body.bel-touch-active header #musicToggle,
+ body.bel-touch-active header #controlsToggle,
+ body.bel-touch-active header #belTouchToggle{padding:3px 5px;min-height:25px;height:25px;font-size:8px;}
+}
+@media(max-width:700px) and (orientation:landscape){
+ body.bel-touch-active header .brand{display:none;}
+ body.bel-touch-active header{justify-content:center;gap:3px;}
+ body.bel-touch-active #controlsPanel{inset:2% 4%;max-height:96%;}
+ #belMobileSettings .tc-music-control{grid-column:span 1;}
+}
