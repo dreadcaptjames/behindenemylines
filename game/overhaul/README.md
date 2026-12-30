@@ -10,13 +10,21 @@ A ground-up rebuild of the game. The published game in `../browser-demo` is unto
 
 ## Status
 
-Act I is playable from landing to the Warden: the surface colony, maintenance sublevel and hidden archive are one map. Acts II and III are not started. Key rebinding from the old version is not ported yet, and the radio portraits are still the old art.
+The whole campaign is playable, from landing to Shelter Twelve. Each act is one connected map, and lifts join them in both directions.
+
+| Act | Areas | New abilities | Boss |
+| --- | --- | --- | --- |
+| I, Colony Delta-9 | surface colony, maintenance sublevel, archive | jump jets, arc cutter, stratagems | Warden |
+| II, Blacksite Zero | intake, containment cells, power wing, reactor | bore beacons, EMS strike, magnetic grips, plasma gun | Reactor Sentinel |
+| III, The Survivors Below | freight line, pumpworks, conversion works, shelter | twin-burn jets | Overseer Engine |
+
+Not done: key rebinding from the old version is not ported, and the radio portraits are still the old art.
 
 ## Play and test
 
 Open `index.html` in a browser; there is no build step.
 
-    node tests/test_reachability.js   # explores the map with the real movement physics
+    node tests/test_reachability.js   # explores all three maps with the real movement physics
     node tests/test_rules.js          # combat, stratagems, saving, the boss, random play
 
 ## Files in `js/`, in load order
@@ -30,6 +38,8 @@ Open `index.html` in a browser; there is no build step.
 | `player.js` | movement, stances, weapons, poses |
 | `combat.js` | particles, projectiles, armour, explosions, stratagems |
 | `enemies.js` | enemy behaviour, drops, the Warden |
-| `act1.js` | the Act I map, records and interactable objects |
+| `act1.js` | the Act I map, plus records and interactable objects for every act |
+| `bosses.js` | boss fights, crawlers and husks, lasers, wave fights |
+| `act2.js`, `act3.js` | the later maps, their landmarks and story |
 | `ui.js` | HUD, menus, map screen |
 | `main.js` | loop, saving, camera, rendering, touch controls |

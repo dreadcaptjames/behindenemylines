@@ -118,6 +118,10 @@ const SOUNDS = {
   siren: (v, s) => { for (let i = 0; i < 3; i++) s.tone('square', 440, 660, .3, .06 * v, i * .34); },
   radio: (v, s) => { s.noise(.06, 'bandpass', 1800, 1600, .12 * v); s.tone('square', 1300, 1250, .05, .04 * v, .05); },
   door: (v, s) => { s.noise(.7, 'lowpass', 500, 120, .4 * v); s.tone('sawtooth', 60, 80, .6, .15 * v); },
+  plasma: (v, s) => { s.tone('sawtooth', 1300, 170, .16, .15 * v); s.noise(.14, 'bandpass', 2600, 700, .3 * v); },
+  ems: (v, s) => { s.tone('sawtooth', 60, 1900, .35, .2 * v); s.tone('square', 1900, 90, .7, .12 * v, .3); s.noise(.8, 'highpass', 5000, 900, .3 * v, .2); },
+  husk: (v, s) => { s.tone('sawtooth', rand(170, 230), 95, .3, .1 * v); s.noise(.22, 'bandpass', 700, 380, .18 * v); },
+  beam: (v, s) => { s.tone('sawtooth', 240, 210, .22, .12 * v); s.noise(.2, 'highpass', 3500, 3000, .08 * v); },
   incoming: (v, s) => s.tone('sine', 1700, 320, .8, .14 * v)
 };
 // The three original songs: Liberty Day on the title, Cup of Liber-tea in play, High Command for bosses.

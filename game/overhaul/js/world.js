@@ -71,7 +71,7 @@ class World {
     for (let j = cy * 16 - 1; j < cy * 16 + 17; j++) for (let i = cx * 16 - 1; i < cx * 16 + 17; i++) this.drawBack(g, i, j);
     const X = cx * 256, Y = cy * 256, hit = (x, y, w, h) => x < X + 256 && x + w > X && y < Y + 256 && y + h > Y;
     for (const m of this.mods || []) if (hit(m.x - 10, m.y - 10, 120, 90)) drawModule(g, m);
-    for (const l of LAND) if (hit(l.x - 60, l.y - 50, l.w + 120, l.h + 100)) landStatic(g, l);
+    for (const l of act().land) if (hit(l.x - 60, l.y - 50, l.w + 120, l.h + 100)) landStatic(g, l);
     for (const d of this.deco || []) if (hit(d.x - 50, d.y - 70, 100, 140)) drawDeco(g, d);
     for (let j = cy * 16 - 1; j < cy * 16 + 17; j++) for (let i = cx * 16 - 1; i < cx * 16 + 17; i++) this.drawTile(g, i, j);
     for (const m of this.buried || []) if (hit(m.x - 10, m.y - 20, 160, 120)) drawBuried(g, m);

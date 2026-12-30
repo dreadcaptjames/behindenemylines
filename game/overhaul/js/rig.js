@@ -45,6 +45,8 @@ function drawGun(g, kind, o = {}) { // origin at the grip, barrel along +x
   } else if (kind === 'breaker') {
     box(g, '#14181c', -9, -3, 8, 5); box(g, '#3a3129', -2, -4, 11, 6); box(g, '#7b654b', -2, -4, 11, 1); box(g, '#1b2025', 9, -4, 9, 4); box(g, '#59646b', 9, -4, 9, 1); box(g, '#14181c', -1, 2, 2, 4);
     if (!o.noMag) { g.fillStyle = '#22282d'; g.beginPath(); g.arc(6, 4, 4, 0, 7); g.fill(); box(g, '#d14b2c', 5, 3, 2, 2); }
+  } else if (kind === 'scorcher') {
+    box(g, '#14181c', -9, -3, 8, 5); box(g, '#2c3b44', -2, -5, 13, 7); box(g, '#7fa0ac', -2, -5, 13, 1); box(g, '#14181c', 11, -4, 7, 4); box(g, '#8affc8', 1, -3, 7, 2); box(g, '#8affc8', 16, -3, 2, 2); box(g, '#14181c', -1, 2, 2, 4); if (!o.noMag) { box(g, '#22282d', 4, 2, 5, 5); box(g, '#8affc8', 5, 4, 3, 1); }
   } else if (kind === 'eat') {
     box(g, '#48503a', -14, -6, 32, 6); box(g, '#717b58', -14, -6, 32, 1); box(g, '#1b2025', 16, -7, 4, 8); box(g, '#1b2025', -16, -7, 3, 8); box(g, '#f2b929', 4, -5, 3, 4); box(g, '#14181c', 0, -9, 5, 3); box(g, '#14181c', -1, 0, 2, 4);
   } else if (kind === 'ball') { g.fillStyle = '#20272c'; g.beginPath(); g.arc(4, -2, 4, 0, 7); g.fill(); g.fillStyle = o.lit ? '#ff5a3a' : '#5cc8ff'; g.beginPath(); g.arc(4, -2, 2, 0, 7); g.fill(); }
@@ -59,7 +61,7 @@ function heroSolve(p) { // joints in local space from the smoothed pose
   const ang = la - rl * .45 - p.recoil * .05 + (p.holster || 0) * .9, sh = at(11, 0), k = p.recoil;
   const c = Math.cos(ang), n = Math.sin(ang), grip = [sh[0] + c * (7 - k * 2.2) - n * 2.5, sh[1] + n * (7 - k * 2.2) + c * 2.5];
   const gp = (x, y) => [grip[0] + c * x - n * y, grip[1] + n * x + c * y];
-  const len = { liberator: 19, breaker: 18, eat: 20, ball: 5 }[p.held] || 19;
+  const len = { liberator: 19, breaker: 18, scorcher: 18, eat: 20, ball: 5 }[p.held] || 19;
   return { hip, at, sh, ang, grip, gp, neck: at(14, 0), head: at(18, 1.5), muzzle: gp(len, -2.5), rl };
 }
 const heroMuzzle = p => { const j = heroSolve(p); return { x: p.x + j.muzzle[0] * p.face, y: p.y + p.step + j.muzzle[1] }; };
@@ -130,9 +132,12 @@ const BC = { d: '#1a1c1f', m: '#3b3e42', l: '#62666a', h: '#a3a6a4', red: '#a92c
 const BOTS = {
   trooper:    { hp: 58, w: 16, h: 44, l1: 11, l2: 12, hip: 21, tl: 14, lw: 3.4, speed: 62, range: 190, burst: 3, gap: .13, wind: .5, cd: 1.7, dmg: 11, poise: 1, name: 'TROOPER' },
   officer:    { hp: 95, w: 16, h: 46, l1: 11, l2: 12, hip: 21, tl: 15, lw: 3.6, speed: 66, range: 230, burst: 2, gap: .2, wind: .55, cd: 1.9, dmg: 13, poise: 1, name: 'COMMISSAR' },
-  berserker:  { hp: 210, w: 26, h: 58, l1: 14, l2: 14, hip: 25, tl: 20, lw: 6, speed: 104, range: 20, burst: 0, cd: 1, dmg: 26, poise: 3, name: 'BERSERKER' },
+  berserker:  { hp: 210, w: 26, h: 58, l1: 14, l2: 14, hip: 25, tl: 20, lw: 6, speed: 104, range: 20, burst: 0, cd: 1, dmg: 26, poise: 3, melee: true, name: 'BERSERKER' },
   devastator: { hp: 270, w: 30, h: 62, l1: 15, l2: 15, hip: 27, tl: 22, lw: 7, speed: 40, range: 210, burst: 5, gap: .11, wind: .7, cd: 2.1, dmg: 13, poise: 4, name: 'DEVASTATOR' },
   rocketeer:  { hp: 270, w: 30, h: 62, l1: 15, l2: 15, hip: 27, tl: 22, lw: 7, speed: 38, range: 260, burst: 3, gap: .3, wind: .95, cd: 3.2, dmg: 30, poise: 4, name: 'ROCKET DEVASTATOR' },
+  flamer:     { hp: 300, w: 30, h: 62, l1: 15, l2: 15, hip: 27, tl: 22, lw: 7, speed: 58, range: 112, burst: 26, gap: .05, wind: .65, cd: 1.7, dmg: 7, poise: 5, name: 'SCORCHER', sight: 150 },
+  sniper:     { hp: 80, w: 16, h: 46, l1: 11, l2: 12, hip: 21, tl: 15, lw: 3.2, speed: 48, range: 400, burst: 1, gap: .1, wind: 1.25, cd: 2.6, dmg: 40, poise: 1, name: 'MARKSMAN' },
+  husk:       { hp: 74, w: 15, h: 44, l1: 11, l2: 12, hip: 21, tl: 14, lw: 3.6, speed: 142, range: 20, burst: 0, cd: .8, dmg: 16, poise: 1, melee: true, name: 'HUSK' },
   shield:     { hp: 300, w: 32, h: 62, l1: 15, l2: 15, hip: 27, tl: 22, lw: 7, speed: 44, range: 150, burst: 8, gap: .09, wind: .75, cd: 2.4, dmg: 11, poise: 6, name: 'HEAVY DEVASTATOR' }
 };
 function botSolve(e) {
@@ -140,7 +145,7 @@ function botSolve(e) {
   const st = big ? 11 : 8 + run * 3, f1 = stepFoot(e.phase, st, big ? 6 : 7), f2 = stepFoot(e.phase + .5, st, big ? 6 : 7), idle = clamp(run * 3, 0, 1);
   const sx = big ? 8 : 5, ff = [lerp(sx, f1[0], idle), f1[1] * idle, f1[2] * idle], fb = [lerp(-sx, f2[0], idle), f2[1] * idle, f2[2] * idle];
   const bob = Math.abs(Math.sin(e.phase * Math.PI * 2)) * idle * (big ? 2.5 : 1.6), cr = (e.crouch || 0) * c.hip * .32;
-  const lean = (c.lean || .08) + run * (e.type === 'berserker' ? .32 : .1) - (e.stag > 0 ? .4 * Math.min(1, e.stag * 3) : 0) - (e.recoil || 0) * .06 + Math.sin(game.t * 2 + e.x) * .012;
+  const lean = (c.lean || .08) + run * (c.melee ? .32 : .1) - (e.stag > 0 ? .4 * Math.min(1, e.stag * 3) : 0) - (e.recoil || 0) * .06 + Math.sin(game.t * 2 + e.x) * .012;
   const hip = [0, -c.hip + bob + cr], s = Math.sin(lean), k = Math.cos(lean), at = (u, f) => [hip[0] + s * u + k * f, hip[1] - k * u + s * f];
   return { c, ff, fb, hip, lean, at, sh: at(c.tl * .82, 0), head: at(c.tl + (big ? 3 : 6), big ? 5 : 2), ang: e.aimL || 0 };
 }
@@ -154,7 +159,7 @@ function botZones(e) {
   if (e.type === 'shield' && e.shield > 0) for (const u of [-6, 8, 21]) add('shield', j.at(u, 19), 9, 3, 0);
   add('head', j.head, big ? 5.5 : 6, 0, big ? 3.2 : 2.6);
   add('body', j.at(c.tl * .6, 0), big ? 13 : 8, big && e.type !== 'berserker' ? 2 : 0, 1);
-  if (e.type === 'berserker') add('core', j.at(4, 3), 6, 0, 2.2); if (big && e.type !== 'berserker') add('back', j.at(12, -12), 8, 0, 2);
+  if (e.type === 'berserker') add('core', j.at(4, 3), 6, 0, 2.2); if (big && e.type !== 'berserker') add('back', j.at(12, -12), e.type === 'flamer' ? 10 : 8, 0, e.type === 'flamer' ? 3 : 2);
   add('body', j.at(0, 0), big ? 9 : 6, 0, .8); add('leg', [j.ff[0], -c.hip * .45], big ? 7 : 5, big ? 1 : 0, .7); add('leg', [j.fb[0], -c.hip * .45], big ? 7 : 5, big ? 1 : 0, .7); return z;
 }
 function drawBot(g, e) {
@@ -165,6 +170,7 @@ function drawBot(g, e) {
     else { limb(g, q.a, q.k, c.lw, c.lw - .6, m, l); limb(g, q.k, q.e, 2, 2, C.d); limb(g, [lerp(q.k[0], q.e[0], .15), lerp(q.k[1], q.e[1], .15)], [lerp(q.k[0], q.e[0], .7), lerp(q.k[1], q.e[1], .7)], 4, 3, m, l); g.fillStyle = far ? '#4c1a14' : C.red; g.beginPath(); g.arc(...q.k, 1.7, 0, 7); g.fill(); poly(g, far ? '#17191c' : C.l, q.e[0] - 4, q.e[1] + 3.4, q.e[0] - 2, q.e[1], q.e[0] + 3, q.e[1], q.e[0] + 6, q.e[1] + 3.4); }
   };
   const arm = (tx, ty2, far, w) => { const a = big ? 11 : 8, q = ik(j.sh[0] + (far ? 3 : -1), j.sh[1], tx, ty2, a, a, 1); limb(g, q.a, q.k, w, w - 1, far ? '#232629' : C.m, far ? 0 : C.l); limb(g, q.k, q.e, w - 1, w - .5, far ? '#1b1d20' : '#303337', far ? 0 : C.l); g.fillStyle = C.d; g.beginPath(); g.arc(...q.k, w * .42, 0, 7); g.fill(); return q; };
+  if (ty === 'flamer') { g.save(); g.translate(...j.hip); g.rotate(j.lean); for (const o of [0, 7]) { box(g, '#5a2410', -24 + o, -27, 8, 21); box(g, '#d8622a', -23 + o, -26, 6, 19); box(g, '#ffb070', -23 + o, -26, 2, 19); } g.restore(); }
   const ca = Math.cos(j.ang), sa = Math.sin(j.ang), gx = (x, y) => [j.sh[0] + 6 + ca * x - sa * y, j.sh[1] + (big ? 7 : 4) + sa * x + ca * y];
   const swing = e.swing > 0 ? Math.sin(clamp(e.swing, 0, 1) * Math.PI) : 0;
   leg(j.fb, true);
@@ -189,11 +195,11 @@ function drawBot(g, e) {
   if (ty === 'berserker') { const b = Math.sin(game.t * 5 + e.x + 2) * 2 * (1 - swing); saw(arm(j.sh[0] + 9 + swing * 13, j.sh[1] + 13 + b - swing * 15, false, 8).e, .5 - swing * 1.3); pauldron(); }
   else if (big) {
     if (ty === 'rocketeer') for (const d of [-5, 5]) { g.save(); g.translate(...j.at(c.tl + 5, d - 4)); g.rotate(j.lean * .5 + j.ang * .5); box(g, d < 0 ? '#282b2e' : C.m, -7, -7, 14, 12); box(g, C.l, -7, -7, 14, 1); for (let a = 0; a < 2; a++) box(g, e.wind > 0 ? '#ffd27a' : C.red, 5, -5 + a * 5, 3, 3); g.restore(); }
-    const h = gx(9, 1); arm(h[0], h[1], false, 7); g.save(); g.translate(...gx(0, 0)); g.rotate(j.ang); const k = -(e.recoil || 0) * 3; box(g, C.d, -3 + k, -5, 15, 9); box(g, C.l, -3 + k, -5, 15, 1.4); box(g, '#101214', 11 + k, -3, 11, 4); box(g, C.red, 2 + k, -2, 5, 2); if (e.wind > 0) box(g, '#ffd27a', 21 + k, -2, 2, 2); g.restore(); pauldron();
+    const h = gx(9, 1); arm(h[0], h[1], false, 7); g.save(); g.translate(...gx(0, 0)); g.rotate(j.ang); const k = -(e.recoil || 0) * 3; box(g, C.d, -3 + k, -5, 15, 9); box(g, C.l, -3 + k, -5, 15, 1.4); box(g, '#101214', 11 + k, -3, 11, 4); box(g, C.red, 2 + k, -2, 5, 2); if (e.wind > 0) box(g, '#ffd27a', 21 + k, -2, 2, 2); if (ty === 'flamer') { box(g, '#d8622a', 4, 4, 10, 3); box(g, '#7fd6ff', 23, -4, 3, 3); } g.restore(); pauldron();
     if (ty === 'shield' && e.shield > 0) { g.save(); g.translate(...j.at(8, 20)); g.rotate(j.lean * .4); poly(g, '#26292c', -3, 22, -3, -20, 2, -25, 6, -18, 6, 18, 2, 24); poly(g, C.l, 2, -25, 6, -18, 6, 18, 4, 20, 4, -18); box(g, C.red, -1, -8, 4, 14); if (e.shield < 120) { g.strokeStyle = '#ffb060'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -14); g.lineTo(4, -4); g.lineTo(0, 6); g.stroke(); } g.restore(); }
   } else {
     const flare = ty === 'officer' && e.flare > 0, h = flare ? [j.sh[0] + 3, j.sh[1] - 15] : gx(1, 2); g.save(); g.translate(...(flare ? h : gx(0, 0))); g.rotate(flare ? -1.5 : j.ang); const k = -(e.recoil || 0) * 2;
-    if (flare) { box(g, C.red, 0, -2, 8, 3); box(g, '#ffd27a', 7, -2, 2, 3); } else { box(g, C.d, -5 + k, -3, 14, 4); box(g, C.l, -5 + k, -3, 14, 1); box(g, '#101214', 9 + k, -2, 9, 2); box(g, C.red, 0 + k, -1, 4, 1); box(g, C.d, 2 + k, 1, 3, 4); if (e.wind > 0) box(g, '#ffd27a', 17 + k, -2, 2, 2); }
+    if (flare) { box(g, C.red, 0, -2, 8, 3); box(g, '#ffd27a', 7, -2, 2, 3); } else { box(g, C.d, -5 + k, -3, 14, 4); box(g, C.l, -5 + k, -3, 14, 1); box(g, '#101214', 9 + k, -2, 9, 2); box(g, C.red, 0 + k, -1, 4, 1); box(g, C.d, 2 + k, 1, 3, 4); if (ty === 'sniper') { box(g, '#101214', 17 + k, -2, 13, 2); box(g, C.l, 1 + k, -6, 8, 2); box(g, '#ff4a26', 8 + k, -6, 2, 2); } if (e.wind > 0) box(g, '#ffd27a', (ty === 'sniper' ? 29 : 17) + k, -2, 2, 2); }
     g.restore(); arm(h[0], h[1], false, 3.6); g.save(); g.translate(...j.sh); poly(g, C.m, -4, 2, -4, -2, -1, -4, 3, -3, 4, 1); poly(g, C.l, -4, -2, -1, -4, 3, -3, 3, -2); g.restore();
   }
   function pauldron() { g.save(); g.translate(...j.sh); g.rotate(j.lean); poly(g, '#2a2d30', -9, 6, -9, -3, -4, -8, 5, -7, 8, 0, 6, 7); poly(g, C.m, -8, 4, -8, -3, -3.6, -7, 4.6, -6, 6.6, 0, 4, 4); poly(g, C.h, -8, -3, -3.6, -7, 4.6, -6, 5, -5, -3, -5.6, -7, -2); if (ty === 'berserker') { poly(g, C.l, -7, -4, -9, -12, -4, -7); poly(g, C.l, -1, -7, 0, -14, 3, -7); } else box(g, C.red, -4, -1, 6, 2); g.restore(); }

@@ -48,9 +48,10 @@ const segCircle = (ax, ay, bx, by, c) => { // fraction along a-b where it enters
   const dx = bx - ax, dy = by - ay, fx = ax - c.x, fy = ay - c.y, A = dx * dx + dy * dy || 1e-6, B = 2 * (fx * dx + fy * dy), C = fx * fx + fy * fy - c.r * c.r; if (C <= 0) return 0;
   const D = B * B - 4 * A * C; if (D < 0) return null; const t = (-B - Math.sqrt(D)) / (2 * A); return t >= 0 && t <= 1 ? t : null;
 };
-const zonesOf = e => e.type === 'strider' ? striderZones(e) : e.type === 'warden' ? wardenZones(e) : e.type === 'turret' ? [{ p: 'body', x: e.x, y: e.y - 16, r: 12, ar: 1, k: 1 }, { p: 'head', x: e.x - e.face * 9, y: e.y - 18, r: 6, ar: 0, k: 2 }] : e.type === 'drone' ? [{ p: 'body', x: e.x, y: e.y - 1, r: 12, ar: 0, k: 1 }] : botZones(e);
+const zonesOf = e => e.type === 'strider' ? striderZones(e) : BOSSES[e.type] ? BOSSES[e.type].zones(e) : e.type === 'crawler' ? [{ p: 'body', x: e.x, y: e.y - 7, r: 9, ar: 0, k: 1 }] : e.type === 'pylon' ? [{ p: 'body', x: e.x, y: e.y - 14, r: 11, ar: 0, k: 1 }, { p: 'body', x: e.x, y: e.y - 32, r: 10, ar: 0, k: 1 }] : e.type === 'turret' ? [{ p: 'body', x: e.x, y: e.y - 16, r: 12, ar: 1, k: 1 }, { p: 'head', x: e.x - e.face * 9, y: e.y - 18, r: 6, ar: 0, k: 2 }] : e.type === 'drone' ? [{ p: 'body', x: e.x, y: e.y - 1, r: 12, ar: 0, k: 1 }] : botZones(e);
 function hitZone(e, z, s, x, y) {
   const f = s.pen > z.ar ? 1 : s.pen === z.ar ? .4 : 0; e.alert = Math.max(e.alert || 0, 5); e.lastX = game.p.x;
+  if (z.p === 'ion') { FX.ring(x, y, 14, '120,200,255'); if (Math.random() < .3) Snd.play('clink', .7, x); game.hitmark('armor'); return; }
   if (!f || (z.k === 0 && s.pen < 3)) { FX.sparks(x, y, 5, Math.atan2(-s.vy, -s.vx), 220); Snd.play('clink', 1, x); game.hitmark('armor'); if (z.p === 'shield') e.shield -= s.dmg * .12; return; }
   if (z.p === 'shield') { e.shield = 0; FX.gibs({ x, y: y + 10, w: 20, h: 30 }, false, Math.sign(s.vx)); hurtEnemy(e, s.dmg * .5, s.poise, Math.sign(s.vx)); return; }
   const n = s.dmg * f * (z.k || 1), crit = z.k >= 2;
@@ -59,20 +60,20 @@ function hitZone(e, z, s, x, y) {
   FX.sparks(x, y, crit ? 9 : 4, Math.atan2(-s.vy, -s.vx), crit ? 240 : 150, crit ? '#ffe28a' : undefined); if (crit) FX.smoke(x, y, 1, 10); Snd.play(crit ? 'crit' : 'hit', 1, x); game.hitmark(f < 1 ? 'armor' : crit ? 'crit' : 'hit'); hurtEnemy(e, n, s.poise * (crit ? 1.8 : 1), Math.sign(s.vx));
 }
 function hurtEnemy(e, n, poise = 0, dir = 0) {
-  if (e.dead) return; e.hp -= n; e.flash = .55; e.poise = (e.poise || 0) + poise; e.alert = Math.max(e.alert || 0, 5); const lim = BOTS[e.type]?.poise ?? (e.type === 'strider' ? 7 : e.type === 'warden' ? 26 : 3);
-  if (e.poise >= lim && !(e.stag > 0) && !e.noStag) { e.poise = 0; e.stag = e.type === 'warden' ? 1.1 : .5; e.wind = 0; e.shotsLeft = 0; e.flare = 0; e.swing = 0; if (e.type === 'warden') { e.act = 'idle'; e.actT = 1.1; } if (!e.fly && e.type !== 'turret' && e.type !== 'warden') e.vx = dir * 70; }
+  if (e.dead || e.ion > 0) return; e.hp -= n; e.flash = .55; e.poise = (e.poise || 0) + poise; e.alert = Math.max(e.alert || 0, 5); const lim = BOTS[e.type]?.poise ?? (e.type === 'strider' ? 7 : e.boss ? (e.type === 'warden' ? 26 : 60) : e.type === 'crawler' || e.still ? 99 : 3);
+  if (e.poise >= lim && !(e.stag > 0) && !e.noStag) { e.poise = 0; e.stag = e.boss ? 1.1 : .5; e.wind = 0; e.shotsLeft = 0; e.flare = 0; e.swing = 0; if (e.boss) { e.act = 'idle'; e.actT = 1.1; } if (!e.fly && e.type !== 'turret' && !e.boss) e.vx = dir * 70; }
   if (e.hp <= 0) killEnemy(e, dir);
 }
 function killEnemy(e, dir = 0) {
-  if (e.dead) return; e.dead = true; game.kills++; if (e.id !== undefined) game.killed.add(e.id); const big = !['trooper', 'officer', 'drone'].includes(e.type);
+  if (e.dead) return; e.dead = true; game.kills++; if (e.id !== undefined) game.killed.add(e.id); const big = !['trooper', 'officer', 'drone', 'sniper', 'husk', 'crawler', 'pylon'].includes(e.type);
   FX.gibs(e, big, dir); FX.fire(e.x, e.y - e.h * .5, big ? 16 : 7, big ? 130 : 80); FX.smoke(e.x, e.y - e.h * .5, big ? 9 : 4, 30); Snd.play('boom', big ? .7 : .35, e.x); Light.add(e.x, e.y - 25, big ? 170 : 100, '255,160,80', 1); cam.shake = Math.max(cam.shake, big ? 5 : 2);
   if (big) game.stop = Math.max(game.stop, .05); if (Math.random() < (big ? .55 : .22)) game.props.push({ type: 'ammo', x: e.x, y: e.y - 20, vx: 0, vy: -130, small: true, w: 10, h: 8, phys: true });
-  if (e.type === 'warden') wardenDown(e);
+  if (e.type === 'crawler') game.props.push({ type: 'blast', x: e.x, y: e.y, fuse: .05 }); if (e.type === 'flamer') game.props.push({ type: 'blast', x: e.x, y: e.y - 12, fuse: .1 }); if (e.boss) BOSSES[e.type].down(e);
 }
 function explodeFx(x, y, r) { FX.fire(x, y, Math.min(34, 8 + r * .3), r * 2.1); FX.smoke(x, y, Math.min(20, 5 + r * .14), r * .7); FX.sparks(x, y, 14, -Math.PI / 2, r * 4.5); FX.ring(x, y, r); Light.add(x, y, r * 3.4, '255,180,95', 1); game.lights.push({ x, y, r: r * 3.2, c: '255,150,70', life: .3 }); cam.shake = Math.max(cam.shake, clamp(r * .085 * (1 - Math.abs(x - game.p.x) / 900), 0, 12)); Snd.play(r > 90 ? 'bigboom' : 'boom', clamp(r / 75, .4, 1.1), x); }
 function explode(x, y, r, dmg, o = {}) {
   explodeFx(x, y, r); const p = game.p, w = game.world; alertNear(x, y, 380);
-  for (const e of game.enemies) { if (e.dead || (e.boss && !e.awake)) continue; const d = Math.hypot(e.x - x, e.y - e.h * .5 - y) - e.w * .5; if (d > r) continue; const heavy = !['trooper', 'officer', 'drone', 'berserker', 'turret'].includes(e.type), k = (1 - Math.max(0, d) / r * .65) * (heavy && !(o.pen >= 3) ? .45 : 1); if (o.team !== 1) { if (e.shield > 0) e.shield -= dmg * k * (o.pen >= 3 ? 2 : .6); if (e.type === 'strider' && o.pen >= 2) e.rider -= dmg * k; hurtEnemy(e, dmg * k, dmg / 32, Math.sign(e.x - x)); if (e.type === 'strider' && e.rider <= 0 && !e.dead) killEnemy(e, Math.sign(e.x - x)); } }
+  for (const e of game.enemies) { if (e.dead || (e.boss && !e.awake)) continue; const d = Math.hypot(e.x - x, e.y - e.h * .5 - y) - e.w * .5; if (d > r) continue; const heavy = !['trooper', 'officer', 'drone', 'berserker', 'turret', 'sniper', 'husk', 'crawler', 'pylon'].includes(e.type), k = (1 - Math.max(0, d) / r * .65) * (heavy && !(o.pen >= 3) ? .45 : 1); if (o.team !== 1) { if (e.shield > 0) e.shield -= dmg * k * (o.pen >= 3 ? 2 : .6); if (e.type === 'strider' && o.pen >= 2) e.rider -= dmg * k; hurtEnemy(e, dmg * k, dmg / 32, Math.sign(e.x - x)); if (e.type === 'strider' && e.rider <= 0 && !e.dead) killEnemy(e, Math.sign(e.x - x)); } }
   const pd = Math.hypot(p.x - x, p.y - p.h * .5 - y); if (pd < r && !w.ray(x, y - 4, p.x, p.y - p.h * .5)) damagePlayer(Math.min(85, dmg * (1 - pd / r * .8) * (o.team === 1 ? 1 : .3)) * (p.stance === 2 ? .6 : 1), Math.sign(p.x - x));
   for (const q of game.props) if (q.type === 'barrel' && !q.gone && Math.hypot(q.x - x, q.y - 10 - y) < r + 6) q.fuse = Math.min(q.fuse ?? 9, rand(.05, .22));
   const R = r * .62, x0 = Math.floor((x - R) / T), x1 = Math.floor((x + R) / T), y0 = Math.floor((y - R) / T), y1 = Math.floor((y + R) / T);
@@ -82,6 +83,7 @@ function updateShots(dt) {
   const w = game.world, p = game.p;
   for (const s of game.shots) {
     s.life -= dt; if (s.life <= 0) { if (s.rocket) boom(s); s.done = true; continue; }
+    if (s.flame) { if (Math.random() < .6) FX.fire(s.x, s.y, 1, 26); Light.add(s.x, s.y, 60, '255,130,50', .6); } if (s.lob) s.vy += 420 * dt;
     if (s.rocket) { s.smokeT = (s.smokeT || 0) - dt; if (s.smokeT < 0) { s.smokeT = .025; FX.smoke(s.x, s.y, 1, 6, '110,108,104'); } Light.add(s.x, s.y, 60, '255,150,70', .9); }
     const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt, wall = w.ray(s.x, s.y, nx, ny), L = Math.hypot(nx - s.x, ny - s.y) || 1; let best = wall ? wall.d / L : 2, hit = null, z = null;
     for (const q of game.props) if (q.type === 'barrel' && !q.gone) { const t = segCircle(s.x, s.y, nx, ny, { x: q.x, y: q.y - 11, r: 9 }); if (t !== null && t < best) { best = t; hit = q; z = null; } }
@@ -89,6 +91,7 @@ function updateShots(dt) {
     else if (p.dead <= 0) for (let k = 0; k < 2; k++) { const c = p.stance === 2 ? { x: p.x + (k ? 11 : -8) * p.face, y: p.y - 7, r: 7 } : { x: p.x, y: p.y - p.h * (k ? .28 : .72), r: p.h * .2 + 1 }; const t = segCircle(s.x, s.y, nx, ny, c); if (t !== null && t < best && p.inv <= .1) { best = t; hit = p; z = null; } }
     if (best <= 1) {
       const x = lerp(s.x, nx, best), y = lerp(s.y, ny, best); s.done = true; if (s.rocket) { if (z) hitZone(hit, z, s, x, y); s.x = x; s.y = y; boom(s); continue; }
+      if (s.plasma) { if (z) hitZone(hit, z, s, x, y); explodeFx(x, y, 22); for (const e of game.enemies) if (!e.dead && e !== hit && Math.hypot(e.x - x, e.y - e.h * .5 - y) < 34 + e.w * .5) hurtEnemy(e, 18, .3, Math.sign(s.vx)); if (Math.hypot(p.x - x, p.y - 20 - y) < 26) damagePlayer(9, Math.sign(p.x - x)); if (hit?.type === 'barrel') hit.fuse ??= .04; continue; }
       if (!hit) { FX.sparks(x, y, 3, Math.atan2(-s.vy, -s.vx), 110, s.team ? '#ff6a45' : undefined); if (Math.random() < .4) FX.dust(x, y, 1, 0); }
       else if (hit === p) damagePlayer(s.dmg, Math.sign(s.vx)); else if (z) hitZone(hit, z, s, x, y); else { hit.hp = (hit.hp ?? 30) - s.dmg; if (hit.hp <= 0) hit.fuse ??= .04; FX.sparks(x, y, 4, Math.atan2(-s.vy, -s.vx), 150); }
     } else { s.x = nx; s.y = ny; }
@@ -116,6 +119,7 @@ const STRATS = {
   precision: { name: 'ORBITAL PRECISION STRIKE', code: 'RRU', delay: 2.3, cd: 32, col: '255,70,45', flag: 'field' },
   eagle:     { name: 'EAGLE AIRSTRIKE', code: 'URDR', delay: 1.5, cd: 26, col: '255,70,45', flag: 'comms' },
   eat:       { name: 'EXPENDABLE ANTI-TANK', code: 'DDLUR', delay: 2.4, cd: 38, col: '92,200,255', flag: 'comms', pod: true },
+  ems:       { name: 'ORBITAL EMS STRIKE', code: 'RRLD', delay: 1.3, cd: 20, col: '110,200,255', flag: 'emp' },
   sentry:    { name: 'MACHINE GUN SENTRY', code: 'DURRU', delay: 2.4, cd: 60, col: '92,200,255', flag: 'comms', pod: true }
 };
 const stratList = () => Object.keys(STRATS).filter(k => game.flags[STRATS[k].flag]);
@@ -131,6 +135,7 @@ function updateStrat(dt) {
     b.t -= dt; const s = STRATS[b.id]; Light.add(b.x, b.y - 8, 70, s.col, .8); if (b.t < .85 && !b.snd) { b.snd = true; Snd.play('incoming', 1, b.x); }
     if (b.t <= 0) { b.done = true;
       if (b.id === 'precision') { game.lights.push({ x: b.x, y: b.y - 60, r: 500, c: '255,220,170', life: .4 }); game.stop = Math.max(game.stop, .06); explode(b.x, b.y - 8, 112, 1150, { team: 0, pen: 4 }); FX.dust(b.x, b.y, 24, 0); }
+      else if (b.id === 'ems') emsBlast(b.x, b.y - 20, 175);
       else if (b.id === 'eagle') for (let i = 0; i < 6; i++) game.bombs.push({ x: b.x + b.dir * (i - 1.5) * 42, t: i * .09 + .05 });
       else game.pods.push({ id: b.id, x: b.x, y: cam.y - 200, ty: b.y, vy: 1150 }); }
   }
@@ -139,8 +144,14 @@ function updateStrat(dt) {
   for (const q of game.pods) { q.y += q.vy * dt; Light.add(q.x, q.y, 120, '255,170,90', 1); FX.fire(q.x, q.y - 40, 2, 40); if (q.y >= q.ty) { q.done = true; explode(q.x, q.ty - 4, 44, 340, { team: 0, pen: 4 }); game.props.push({ type: 'pod', id: q.id, x: q.x, y: q.ty, uses: 2, life: q.id === 'sentry' ? 24 : 90, aimL: 0, face: 1, cd: .6 }); } } game.pods = game.pods.filter(q => !q.done);
 }
 function landBeacon(o) {
-  const s = STRATS[o.id], top = game.world.skyTop(o.x); if (top < o.y - 20) { game.strat.cds[o.id] = 2; game.toast('OVERHEAD COVER // STRATAGEM NEEDS OPEN SKY'); Snd.play('badkey'); return; }
+  const s = STRATS[o.id], top = game.world.skyTop(o.x); if (top < o.y - 20 && game.flags.bore && o.id === 'eagle') { game.strat.cds[o.id] = 1; game.toast('NO AIRSPACE UNDERGROUND // EAGLE HOLDING'); Snd.play('badkey'); return; }
+  if (top < o.y - 20 && !game.flags.bore) { game.strat.cds[o.id] = 2; game.toast('OVERHEAD COVER // STRATAGEM NEEDS OPEN SKY'); Snd.play('badkey'); return; }
   game.beacons.push({ id: o.id, x: o.x, y: o.y, t: s.delay, dir: o.dir }); Snd.play('radio'); game.toast(s.name + ' INBOUND');
+}
+function emsBlast(x, y, r) { // stuns machines, drops shields, shorts barriers and lasers
+  for (let i = 0; i < 3; i++) FX.ring(x, y, r * (1 - i * .22), '140,215,255'); FX.sparks(x, y, 34, -1.57, 380, '#bfeaff'); game.lights.push({ x, y, r: r * 2.2, c: '110,200,255', life: .5 }); cam.shake = Math.max(cam.shake, 6); Snd.play('ems', 1, x); game.emsT = 7; game.emsAt = [x, y, r + 60];
+  for (const e of game.enemies) if (!e.dead && !(e.boss && !e.awake) && Math.hypot(e.x - x, e.y - e.h * .5 - y) < r + e.w * .5) { if (e.type === 'shield') e.shield = Math.min(e.shield, 60); BOSSES[e.type]?.ems ? BOSSES[e.type].ems(e) : (e.stag = Math.max(e.stag, 4.5), e.wind = 0, e.shotsLeft = 0, e.swing = 0); }
+  for (const q of game.props) if (q.type === 'gate' && q.ion && !q.isOpen && Math.hypot(q.x - x, q.y - 40 - y) < r + 30) { setGate(q, true); FX.sparks(q.x, q.y - 40, 40, -1.57, 300, '#bfeaff'); game.toast('ION BARRIER DOWN'); saveGame(); }
 }
 function sentryStep(q, dt) {
   q.life -= dt; q.cd -= dt; q.recoil = damp(q.recoil || 0, 0, 14, dt); let best = null, bd = 380; for (const e of game.enemies) { if (e.dead || (e.boss && !e.awake)) continue; const d = Math.hypot(e.x - q.x, e.y - e.h * .6 - (q.y - 24)); if (d < bd && !game.world.ray(q.x, q.y - 24, e.x, e.y - e.h * .6)) { bd = d; best = e; } }
