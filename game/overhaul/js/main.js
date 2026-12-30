@@ -47,16 +47,16 @@ function wardenDown(e) { game.flags.warden = true; game.boss = null; Music.cue =
 
 function render(dt) {
   const w = game.world, p = game.p, g = sg, t = game.t, sh = settings.shake ? cam.shake : cam.shake * .15, ox = cam.x, oy = cam.y; cam.x = Math.round(clamp(cam.x + rand(-sh, sh) + (settings.shake ? cam.kick : 0), 0, w.w * T - W)); cam.y = Math.round(clamp(cam.y + rand(-sh, sh), 0, w.h * T - H));
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; Sky.draw(g, t, 44 * T); g.translate(-cam.x, -cam.y); w.draw(g);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; Sky.draw(g, t, 44 * T); g.translate(-cam.x, -cam.y); Air.update(dt); Air.back(g); w.draw(g); for (const m of w.mods) moduleLive(g, m, t); for (const l of LAND) landLive(g, l, t); Air.vines(g, t);
   for (const s of game.ships) drawShip(g, s); for (const q of game.props) drawProp(g, q, t);
   for (const [a, b, y] of w.lava) if (b > cam.x && a < cam.x + W) { g.fillStyle = '#e2571f'; g.fillRect(a, y, b - a, 47 * T - y); g.fillStyle = '#ffd27a'; for (let x = a; x < b; x += 6) g.fillRect(x, y + Math.sin(t * 2 + x * .2) * 1.5, 5, 2); g.fillStyle = '#ff8f35'; for (let i = 0; i < 7; i++) g.fillRect(a + ((i * 37 + t * 9) % (b - a - 8)), y + 6 + (i % 3) * 5, 8, 2); if (Math.random() < .25) FX.spark(rand(a, b), y, rand(-20, 20), -rand(40, 130), '#ffb547', .7); }
   for (const e of game.enemies) drawEnemy(g, e);
   FX.draw(g, false);
-  if (p.dead <= 0 || p.dead > 0) drawActor(g, p.x, p.y + p.step + 1, p.face, 128, q => drawHero(q, p, t), { rim: w.outdoors(p.x, p.y - 20) ? '#b99b77' : '#7d8c91', under: (q, x, y) => drawCape(q, p, x, y), alpha: p.inv > .4 && Math.floor(t * 12) % 2 ? .5 : 1, flash: p.hurtT > .2 ? .5 : 0 });
+  if (p.dead <= 0 || p.dead > 0) drawActor(g, p.x, p.y + p.step + 1, p.face, 128, q => drawHero(q, p, t), { rim: mix(ZONES[Air.zone()].plate[3], '#8d999e', .35), under: (q, x, y) => drawCape(q, p, x, y), alpha: p.inv > .4 && Math.floor(t * 12) % 2 ? .5 : 1, flash: p.hurtT > .2 ? .5 : 0 });
   for (const [a, b, y] of w.water) if (b > cam.x && a < cam.x + W) { g.fillStyle = 'rgba(60,130,150,.55)'; g.fillRect(a, y, b - a, 66 * T - y); g.strokeStyle = '#d6f6ff'; g.lineWidth = 1; g.beginPath(); for (let x = a; x <= b; x += 5) g.lineTo(x, y + (Math.random() < .3 ? rand(-6, 2) : 0)); g.stroke(); }
   for (const o of game.thrown) { g.save(); g.translate(o.x, o.y - 3); g.rotate(o.rot); if (o.k === 'nade') { box(g, OUT, -4, -4, 8, 8); box(g, '#7b8660', -3, -3, 6, 6); box(g, Math.floor(o.t * 8) % 2 ? '#ff5a3a' : '#ffd27a', -1, -1, 2, 2); } else drawGun(g, 'ball', { lit: STRATS[o.id].col.startsWith('255') }); g.restore(); }
   for (const q of game.pods) { box(g, OUT, q.x - 11, q.y - 42, 22, 42); box(g, '#434c53', q.x - 10, q.y - 41, 20, 40); box(g, '#ffb547', q.x - 9, q.y - 2, 18, 6); }
-  const lights = [...w.lights, ...game.lights.map(l => ({ ...l, a: Math.min(1, l.life * 3) }))], out = w.outdoors(p.x, p.y - 20), dark = p.y > 47 * T; Light.amb = Light.amb.map((v, i) => damp(v, (dark ? [112, 126, 134] : out ? [205, 204, 208] : [150, 150, 156])[i], 3, dt)); Light.add(p.x + p.face * 26, p.y - 28, 130, '190,196,200', .5); if (dt >= 0) Light.apply(g, lights, t); Light.dyn = [];
+  const lights = [...w.lights, ...game.lights.map(l => ({ ...l, a: Math.min(1, l.life * 3) }))]; Light.add(p.x + p.face * 26, p.y - 28, 130, '190,196,200', .5); Light.apply(g, lights, t); Light.dyn = []; Air.shafts(g, t); Air.fog(g, t);
   // emissive pass: things that make their own light
   for (const l of w.lights) if (l.x > cam.x - 60 && l.x < cam.x + W + 60) Light.glow(g, l.x, l.y, 16, l.c, .5 * (l.a ?? 1));
   for (const [a, b, y] of w.lava) if (b > cam.x && a < cam.x + W) { g.save(); g.globalCompositeOperation = 'lighter'; const q = g.createLinearGradient(0, y - 60, 0, y + 6); q.addColorStop(0, 'rgba(255,110,40,0)'); q.addColorStop(1, 'rgba(255,110,40,.4)'); g.fillStyle = q; g.fillRect(a, y - 60, b - a, 66); g.restore(); }
@@ -65,18 +65,18 @@ function render(dt) {
   for (const b of game.beacons) { const s = STRATS[b.id]; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${s.col},${.25 + .15 * Math.sin(t * 20)})`; g.fillRect(b.x - 2, cam.y, 4, b.y - cam.y); g.fillStyle = `rgba(${s.col},.1)`; g.fillRect(b.x - 7, cam.y, 14, b.y - cam.y); if (b.id === 'precision' && b.t < .14) { g.fillStyle = '#fff'; g.fillRect(b.x - 9, cam.y, 18, b.y - cam.y); } g.restore(); Light.glow(g, b.x, b.y - 4, 22, s.col, .9); }
   if (p.dead <= 0) { const j = heroSolve(p); Light.glow(g, p.x + (j.head[0] + 5) * p.face, p.y + j.head[1], 7, '255,180,60', .5); if (p.ball) Light.glow(g, p.x + j.muzzle[0] * p.face, p.y + j.muzzle[1], 14, STRATS[p.ball].col, .9); }
   FX.draw(g, true);
-  if (out && !dark) { const n = settings.lowFx ? 14 : 38; for (let i = 0; i < n; i++) { const x = ((hash(i) * 900 - t * (30 + hash(i + 5) * 60) - cam.x * (.6 + hash(i) * .5)) % 700 + 700) % 700 - 30, y = (hash(i + 9) * 400 + t * (12 + hash(i + 3) * 22) - cam.y * .6) % 380; const e = i % 7 === 0; g.fillStyle = e ? 'rgba(255,140,60,.8)' : 'rgba(190,185,175,.32)'; g.fillRect(cam.x + x, cam.y + ((y + 380) % 380), e ? 2 : 1, 1); } }
+  Air.motes(g, t); Air.foreground(g); Air.finish(g);
   cam.x = ox; cam.y = oy; ui.imageSmoothingEnabled = false; ui.drawImage(scene, 0, 0, 1280, 720);
   if (game.state === 'title') drawTitle(t); else { if (game.state === 'play' && !game.map) drawHUD(dt); if (game.map) drawMapScreen(); else if (game.state === 'pause') drawPause(); else if (game.state === 'end') drawEnd(); }
 }
-let last = 0;
+let last = 0, slow = .016;
 function tick(dt) { // one displayed frame
   Input.poll(); if (game.state === 'title') { game.t += dt; const p = game.p; p.ground = true; heroPose(p, dt); FX.update(dt); updateMenu(); } else if (game.state === 'pause' || game.state === 'end') { if (Input.tap('pause') && game.state === 'pause') game.state = 'play'; else updateMenu(); }
   else if (game.map) { if (Input.tap('map') || Input.tap('pause')) game.map = false; } else if (Input.tap('pause')) { game.state = 'pause'; Menu.i = 0; Input.mouse.down = false; } else if (Input.tap('map')) game.map = true;
   else if (game.stop > 0) game.stop -= dt; else { step(dt); updateCam(dt); }
   Music.update(dt, game.state === 'pause' || document.hidden ? .15 : game.radio.length ? .55 : 1); render(dt);
 }
-function frame(ms) { requestAnimationFrame(frame); if (document.hidden) { last = ms; return; } const dt = Math.min((ms - last) / 1000 || .016, .034); last = ms; tick(dt); }
+function frame(ms) { requestAnimationFrame(frame); if (document.hidden) { last = ms; return; } const dt = Math.min((ms - last) / 1000 || .016, .034); last = ms; tick(dt); slow = damp(slow, dt, .5, dt); if (slow > .027 && !settings.lowFx && game.t > 6) { settings.lowFx = true; game.toast('DETAIL LOWERED FOR SMOOTHER PLAY'); } } // not saved, so a faster device is unaffected
 
 // ---------------------------------------------------------------- events
 const toView = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };

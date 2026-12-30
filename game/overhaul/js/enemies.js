@@ -101,6 +101,7 @@ function updateWarden(e, dt) {
 }
 function updateWaves(dt) { const p = game.p; for (const v of game.waves) { v.life -= dt; v.x += v.d * 250 * dt; if (Math.random() < .8) { FX.dust(v.x, v.y, 1, v.d); FX.spark(v.x, v.y - 3, v.d * 50, -rand(60, 170), '#ff9a40', .3); } Light.add(v.x, v.y - 6, 60, '255,130,60', .7); if (Math.abs(p.x - v.x) < 13 && p.y > v.y - 14) damagePlayer(20, v.d); if (game.world.solidPx(v.x + v.d * 8, v.y - 8)) v.life = 0; } game.waves = game.waves.filter(v => v.life > 0); }
 function drawEnemy(g, e) {
-  const o = { flash: e.flash, rim: game.world.outdoors(e.x, e.y - 30) ? '#8d7a6c' : '#5e6b70' }, y = e.y + e.step + 1; if ((e.boss && !e.awake) || e.x < cam.x - 90 || e.x > cam.x + W + 90 || e.y < cam.y - 20 || e.y - 110 > cam.y + H) return;
+  Light.add(e.x, e.y - e.h * .55, e.boss ? 150 : 74, '215,205,200', .5); // keeps silhouettes clear in tinted rooms
+  const o = { flash: e.flash, rim: mix(ZONES[zonePx(e.x, e.y - 20)].plate[3], '#ffffff', .25) }, y = e.y + e.step + 1; if ((e.boss && !e.awake) || e.x < cam.x - 90 || e.x > cam.x + W + 90 || e.y < cam.y - 20 || e.y - 110 > cam.y + H) return;
   if (e.type === 'warden') drawActor(g, e.x, y, e.face, 256, q => drawWarden(q, e), o); else if (e.type === 'strider') drawActor(g, e.x, y, e.face, 160, q => drawStrider(q, e), o); else if (e.type === 'turret') drawActor(g, e.x, y, e.face, 96, q => drawTurret(q, e), o); else if (e.type === 'drone') drawActor(g, e.x, e.y, e.face, 80, q => drawDrone(q, e), o); else drawActor(g, e.x, y, e.face, 128, q => drawBot(q, e), o);
 }

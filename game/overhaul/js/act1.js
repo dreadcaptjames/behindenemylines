@@ -49,7 +49,9 @@ function buildAct1() {
   P(68, 60, 6); P(77, 57, 7); C(88, 62, 1, 2); E('trooper', 104, 64, { beat: 30 }); E('trooper', 112, 64, { beat: 30 }); E('turret', 90, 64); E('devastator', 82, 64, { beat: 30 }); E('trooper', 72, 60, { beat: 20 }); Q('armor', 80, 57); Q('log', 64, 64, { id: 'l4' }); Q('log', 95, 64, { id: 'l6' }); Q('ammo', 101, 64); Q('barrel', 115, 64);
   for (const [x, y, c] of [[64, 56, TEAL], [80, 54, TEAL], [93, 56, TEAL], [106, 60, WARM], [122, 60, WARM]]) lamp(x, y, 145, c, .7, x === 93);
   for (let x = 55; x < 100; x++) for (let y = 45; y < 68; y++) if (w.t[y * w.w + x] === S) w.mat[y * w.w + x] = 4;
-  w.ents = ents; w.start = { x: 10 * T, y: G * T }; return w;
+  w.ents = ents; w.start = { x: 10 * T, y: G * T }; furnish(w);
+  for (const l of w.lights) if ([WARM, COLD, TEAL].includes(l.c)) l.c = ZONES[zonePx(l.x, l.y)].glow; // lamps take their zone's colour
+  return w;
 }
 function areaName(x, y) { const i = x / T, j = y / T; if (j > 47 && i > 130) return 'MAINTENANCE WORKS'; if (j > 50.5 && i > 98) return 'SERVICE TUNNEL'; if (j > 50.5) return 'HIDDEN ARCHIVE'; return i < 50 ? 'LANDING ZONE' : i < 80 ? 'HABITAT BLOCK C' : i < 101 ? 'SIEGE TRENCH' : i < 132 ? 'FOUNDRY' : i < 160 ? 'RELAY DELTA-9' : i < 220 ? 'SECURITY PERIMETER' : 'WARDEN GROUNDS'; }
 function objective() {

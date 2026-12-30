@@ -69,74 +69,16 @@ class World {
     const key = cx + ',' + cy; let c = this.chunks.get(key); if (c) return c;
     c = mkCanvas(256, 256); const g = c.getContext('2d'); g.translate(-cx * 256, -cy * 256);
     for (let j = cy * 16 - 1; j < cy * 16 + 17; j++) for (let i = cx * 16 - 1; i < cx * 16 + 17; i++) this.drawBack(g, i, j);
+    const X = cx * 256, Y = cy * 256, hit = (x, y, w, h) => x < X + 256 && x + w > X && y < Y + 256 && y + h > Y;
+    for (const m of this.mods || []) if (hit(m.x - 10, m.y - 10, 120, 90)) drawModule(g, m);
+    for (const l of LAND) if (hit(l.x - 60, l.y - 50, l.w + 120, l.h + 100)) landStatic(g, l);
+    for (const d of this.deco || []) if (hit(d.x - 50, d.y - 70, 100, 140)) drawDeco(g, d);
     for (let j = cy * 16 - 1; j < cy * 16 + 17; j++) for (let i = cx * 16 - 1; i < cx * 16 + 17; i++) this.drawTile(g, i, j);
+    for (const m of this.buried || []) if (hit(m.x - 10, m.y - 20, 160, 120)) drawBuried(g, m);
     this.chunks.set(key, c); if (this.chunks.size > 60) this.chunks.delete(this.chunks.keys().next().value);
     return c;
   }
   bgAt(i, j) { return i < 0 || j < 0 || i >= this.w || j >= this.h ? 0 : this.bg[j * this.w + i]; }
-  drawBack(g, i, j) {
-    const b = this.bgAt(i, j); if (!b) return;
-    const x = i * T, y = j * T, r = hash(i * 7 + j * 131), P = BACKS[b];
-    if (b === 3) { // open lattice tower
-      g.strokeStyle = P[1]; g.lineWidth = 2; if (i % 4 === 0) { g.fillStyle = P[1]; g.fillRect(x, y, 4, T); g.fillStyle = P[2]; g.fillRect(x, y, 1, T); }
-      if (j % 4 === 0) { g.fillStyle = P[1]; g.fillRect(x, y, T, 3); }
-      if (i % 4 === 0 && j % 4 === 0) { g.globalAlpha = .75; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 64, y + 64); g.moveTo(x + 64, y); g.lineTo(x, y + 64); g.stroke(); g.globalAlpha = 1; }
-      return;
-    }
-    g.fillStyle = P[0]; g.fillRect(x, y, T, T);
-    const px = i % 4, py = j % 4;
-    if (px === 0) { g.fillStyle = P[1]; g.fillRect(x, y, 1, T); g.fillStyle = P[2]; g.fillRect(x + 1, y, 1, T); }
-    if (py === 0) { g.fillStyle = P[1]; g.fillRect(x, y, T, 1); g.fillStyle = P[2]; g.fillRect(x, y + 1, T, 1); }
-    if (px === 0 && py === 0) { g.fillStyle = P[2]; g.fillRect(x + 4, y + 4, 1, 1); g.fillStyle = P[1]; g.fillRect(x + 6, y + 24, 10, 1); }
-    const big = hash(Math.floor(i / 4) * 17 + Math.floor(j / 4) * 53 + b);
-    if (big > .72 && px > 0 && py === 2) { g.fillStyle = P[1]; for (let k = 2; k < 14; k += 4) g.fillRect(x, y + k, T, 2); }          // louvres
-    if (big < .16 && px === 2) { g.fillStyle = P[1]; g.fillRect(x + 3, y, 8, T); g.fillStyle = P[2]; g.fillRect(x + 4, y, 2, T); }      // riser pipe
-    if (b === 1 && big > .3 && big < .46 && px > 0 && py > 0 && py < 3) { g.fillStyle = r > .4 ? '#3c4b52' : '#1a262d'; g.fillRect(x + 2, y + 2, 12, 12); g.fillStyle = '#586b70'; g.fillRect(x + 2, y + 2, 12, 1); } // dead windows
-    if (b === 5 && px > 0 && py > 0) { g.fillStyle = '#0d1b21'; g.fillRect(x + 1, y + 1, 14, 14); g.fillStyle = r > .82 ? '#3f8f8a' : '#1d3b42'; g.fillRect(x + 3, y + 4, 10, 2); g.fillRect(x + 3, y + 9, 7, 2); } // archive racks
-    if (r > .93) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + 3, y, 5, T); }
-    // contact shadow under ceilings and beside walls
-    if (this.solid(i, j - 1)) { const s = g.createLinearGradient(0, y, 0, y + T); s.addColorStop(0, 'rgba(0,0,0,.55)'); s.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = s; g.fillRect(x, y, T, T); }
-  }
-  drawTile(g, i, j) {
-    const v = this.get(i, j); if (!v || i < 0 || j < 0 || j >= this.h || i >= this.w || v === DOOR) return;
-    const x = i * T, y = j * T, m = this.mat[j * this.w + i], r = hash(i * 31 + j * 97), r2 = hash(i * 13 + j * 71 + 5);
-    if (v === LADDER) {
-      g.fillStyle = '#0c1013'; g.fillRect(x + 1, y, 4, T); g.fillRect(x + 11, y, 4, T); g.fillStyle = '#a98a3c'; g.fillRect(x + 2, y, 2, T); g.fillRect(x + 12, y, 2, T);
-      for (let k = 2; k < T; k += 5) { g.fillStyle = '#0c1013'; g.fillRect(x + 3, y + k, 10, 3); g.fillStyle = '#8d8f88'; g.fillRect(x + 4, y + k, 8, 1); } return;
-    }
-    if (v === PLAT) {
-      g.fillStyle = '#0b0f13'; g.fillRect(x, y, T, 7); g.fillStyle = '#8e9a98'; g.fillRect(x, y, T, 1); g.fillStyle = '#4b585c'; g.fillRect(x, y + 1, T, 3);
-      g.fillStyle = '#0b0f13'; for (let k = 1; k < T; k += 4) g.fillRect(x + k, y + 2, 2, 1); g.fillStyle = '#2b363b'; g.fillRect(x, y + 5, T, 1);
-      if (i % 3 === 0) { g.strokeStyle = '#2b363b'; g.beginPath(); g.moveTo(x + 2, y + 6); g.lineTo(x + 8, y + 12); g.lineTo(x + 14, y + 6); g.stroke(); } return;
-    }
-    if (v === CRATE) {
-      const top = this.get(i, j - 1) !== CRATE;
-      g.fillStyle = '#10130f'; g.fillRect(x, y, T, T); g.fillStyle = '#565b45'; g.fillRect(x + 1, y + 1, 14, 14); g.fillStyle = '#6f7557'; g.fillRect(x + 1, y + 1, 14, top ? 3 : 1);
-      g.fillStyle = '#3c402f'; g.fillRect(x + 3, y + 6, 10, 7); g.fillStyle = '#d0a437'; g.fillRect(x + 5, y + 8, 6, 2); g.fillStyle = '#23261c'; g.fillRect(x + 1, y + 13, 14, 2); return;
-    }
-    const up = this.solid(i, j - 1), dn = this.solid(i, j + 1), lf = this.solid(i - 1, j), rt = this.solid(i + 1, j);
-    if (m === 0) { // rock and packed ash
-      const deep = clamp((j - 44) / 26, 0, 1), col = [lerp(48, 24, deep), lerp(47, 27, deep), lerp(51, 33, deep)].map(n => Math.round(n + r * 5));
-      g.fillStyle = `rgb(${col})`; g.fillRect(x, y, T, T);
-      g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + Math.floor(r * 10), y + Math.floor(r2 * 12), 6, 3); g.fillRect(x + Math.floor(r2 * 12), y + Math.floor(r * 9), 3, 5);
-      g.fillStyle = 'rgba(190,200,210,.07)'; g.fillRect(x + Math.floor(r2 * 11), y + Math.floor(r * 13), 5, 1);
-      if (!up) {
-        g.fillStyle = '#8c8074'; g.fillRect(x, y, T, 2); g.fillStyle = '#5f574f'; g.fillRect(x, y + 2, T, 2 + Math.floor(r * 3)); g.fillStyle = '#b3a591'; g.fillRect(x + Math.floor(r * 9), y, 5, 1);
-        if (r > .7) { g.fillStyle = '#4d4741'; g.fillRect(x + 3, y - 3, 6, 3); g.fillStyle = '#7b7066'; g.fillRect(x + 4, y - 3, 3, 1); }
-        if (r2 > .85) { g.strokeStyle = '#6d5b45'; g.beginPath(); g.moveTo(x + 8, y); g.lineTo(x + 6, y - 7); g.moveTo(x + 9, y); g.lineTo(x + 12, y - 5); g.stroke(); }
-      }
-    } else { // plated structure
-      const M = MATS[m]; g.fillStyle = M[0]; g.fillRect(x, y, T, T);
-      if ((i + (j >> 1)) % 2 === 0) { g.fillStyle = M[1]; g.fillRect(x, y, 1, T); } if (j % 2 === 0) { g.fillStyle = M[1]; g.fillRect(x, y, T, 1); }
-      g.fillStyle = M[2]; if (j % 2 === 0) g.fillRect(x + 1, y + 1, T - 1, 1); if (r > .6) g.fillRect(x + 3, y + 5, 2, 2);
-      if (r2 > .8) { g.fillStyle = 'rgba(120,62,30,.35)'; g.fillRect(x + 5, y + 2, 3, 12); }
-      if (!up) { g.fillStyle = M[3]; g.fillRect(x, y, T, 2); g.fillStyle = M[1]; g.fillRect(x, y + 2, T, 2); }
-    }
-    g.fillStyle = 'rgba(0,0,0,.5)';
-    if (!dn) g.fillRect(x, y + T - 3, T, 3);
-    if (!lf) { g.fillRect(x, y, 1, T); g.fillStyle = 'rgba(200,210,215,.16)'; g.fillRect(x + 1, y, 1, T); }
-    if (!rt) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x + T - 2, y, 2, T); }
-  }
   draw(g) {
     const x0 = Math.floor(cam.x / 256), x1 = Math.floor((cam.x + W) / 256), y0 = Math.floor(cam.y / 256), y1 = Math.floor((cam.y + H) / 256);
     for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) if (i >= 0 && j >= 0) g.drawImage(this.chunk(i, j), i * 256, j * 256);
@@ -146,10 +88,6 @@ class World {
     for (let j = cy - 2; j <= cy + 2; j++) for (let i = cx - 4; i <= cx + 4; i++) if (i >= 0 && i < cw && j >= 0 && j * cw + i < this.seen.length) this.seen[j * cw + i] = 1;
   }
 }
-//            base       seam       light     top edge
-const MATS = [null, ['#3a4449', '#1e262b', '#56646a', '#a7b3b0'], ['#443a36', '#241c1a', '#66564c', '#c08a52'], ['#3b4440', '#1d2522', '#57665d', '#9db49b'], ['#26373d', '#122026', '#3d5860', '#7fc0bd']];
-const BACKS = [null, ['#222d33', '#161f24', '#2f3d44'], ['#2b2321', '#1b1514', '#3b2f2b'], ['', '#2a353b', '#46555c'], ['#1c2624', '#111917', '#2a3834'], ['#142229', '#0b161b', '#20353d']];
-
 // ---------------------------------------------------------------- sky
 const Sky = {
   layers: null,
@@ -163,6 +101,7 @@ const Sky = {
     m.globalCompositeOperation = 'destination-out'; m.beginPath(); m.moveTo(92, 0); m.lineTo(76, 44); m.lineTo(96, 60); m.lineTo(80, 92); m.lineTo(104, 140); m.lineTo(140, 140); m.lineTo(140, 0); m.fill(); m.globalCompositeOperation = 'source-over';
     m.fillStyle = '#7f9397'; for (const [x, y, r] of [[106, 46, 8], [118, 70, 5], [101, 92, 7], [125, 52, 3], [114, 104, 3]]) { m.beginPath(); m.moveTo(x, y - r); m.lineTo(x + r, y); m.lineTo(x, y + r); m.lineTo(x - r * .7, y); m.fill(); }
     const halo = g.createRadialGradient(452, 88, 30, 452, 88, 150); halo.addColorStop(0, 'rgba(150,185,190,.22)'); halo.addColorStop(1, 'rgba(150,185,190,0)'); g.fillStyle = halo; g.fillRect(290, 0, 350, 250); g.drawImage(mc, 392, 18);
+    for (let i = 0; i < 46; i++) { const x = hash(i + 60) * W, y = 118 + hash(i + 21) * 120, r = 14 + hash(i + 4) * 34; g.fillStyle = `rgba(255,150,80,${.03 + hash(i) * .06})`; g.beginPath(); g.ellipse(x, y + 5, r * 2.1, r * .34, 0, 0, 7); g.fill(); g.fillStyle = `rgba(16,24,32,${.10 + hash(i + 2) * .16})`; g.beginPath(); g.ellipse(x, y, r * 2, r * .36, 0, 0, 7); g.fill(); } // cloud banks lit from below
     for (let i = 0; i < 26; i++) { const y = 110 + hash(i + 3) * 170, w = 90 + hash(i + 8) * 220; g.fillStyle = `rgba(18,22,26,${.05 + hash(i) * .12})`; g.beginPath(); g.ellipse(hash(i + 40) * W, y, w, 5 + hash(i + 5) * 12, 0, 0, 7); g.fill(); }
     const mk = (seed, base, col, lite, fn) => { const c = mkCanvas(1280, H + 200), q = c.getContext('2d'); q.fillStyle = col; fn(q, seed, base, col, lite); return c; };
     const ridge = (q, seed, base, col, lite) => {
@@ -190,6 +129,10 @@ const Sky = {
     // distant artillery lights the horizon
     const f = Math.sin(t * 1.3) * Math.sin(t * 3.7 + 1) * Math.sin(t * .6); if (f > .45) { const x = (hash(Math.floor(t * .7)) * W), q = g.createRadialGradient(x, 270, 4, x, 270, 150); q.addColorStop(0, `rgba(255,170,90,${(f - .45) * .8})`); q.addColorStop(1, 'rgba(255,120,50,0)'); g.fillStyle = q; g.fillRect(0, 100, W, H); }
     const dy = groundY - (cam.y + H);
+    const z = Air.zone(); g.save(); g.globalCompositeOperation = 'lighter';
+    if (z === 'relay' || z === 'hab') { const b = hash(Math.floor(t * 1.6)), on = b > .93 ? 1 - (t * 1.6 % 1) : 0; if (on > 0) { g.fillStyle = `rgba(150,190,240,${on * .22})`; g.fillRect(0, 0, W, H); g.strokeStyle = `rgba(210,230,255,${on})`; g.lineWidth = 1.5; g.beginPath(); let x = b * 7919 % W, y = 0; g.moveTo(x, y); while (y < 230) { x += (hash(y + b * 99) - .5) * 38; y += 17; g.lineTo(x, y); } g.stroke(); } } // storm
+    else for (let k = 0; k < 3; k++) { const x = ((k * 310 + 90 - cam.x * .1) % 900 + 900) % 900 - 120, a = -1.57 + Math.sin(t * .22 + k * 2.1) * .55, q = g.createLinearGradient(x, 290, x + Math.cos(a) * 330, 290 + Math.sin(a) * 330); q.addColorStop(0, 'rgba(255,176,110,.26)'); q.addColorStop(1, 'rgba(255,176,110,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(x, 290); g.lineTo(x + Math.cos(a - .07) * 340, 290 + Math.sin(a - .07) * 340); g.lineTo(x + Math.cos(a + .07) * 340, 290 + Math.sin(a + .07) * 340); g.fill(); } // searchlights
+    g.restore();
     for (const [c, k] of this.layers.l) {
       const x = -((cam.x * k) % 1280), y = clamp(dy * k * .6 + 0, -160, 190);
       g.drawImage(c, x, y); if (x + 1280 < W) g.drawImage(c, x + 1280, y);

@@ -6,7 +6,7 @@ A ground-up rebuild of the game. The published game in `../browser-demo` is unto
 
 - **Feel:** tactical and weighty, in the Helldivers manner.
 - **World:** the eight areas become large connected maps, and new abilities open earlier places.
-- **Art:** full visual redesign.
+- **Art:** full visual redesign with a Metroid-like atmosphere: a strong colour identity per zone, dense environmental detail, one landmark per area. Creatures and set pieces are original, not borrowed.
 
 ## Status
 
@@ -24,8 +24,9 @@ Open `index.html` in a browser; there is no build step.
 | File | Holds |
 | --- | --- |
 | `core.js` | input, synthesised sound, music |
-| `world.js` | tiles, collision, terrain art, sky, lighting |
+| `world.js` | tiles, collision, sky, lighting |
 | `rig.js` | skeletons, inverse kinematics, character drawing, hit zones |
+| `scenery.js` | zone palettes, terrain and wall art, landmarks, atmosphere |
 | `player.js` | movement, stances, weapons, poses |
 | `combat.js` | particles, projectiles, armour, explosions, stratagems |
 | `enemies.js` | enemy behaviour, drops, the Warden |
