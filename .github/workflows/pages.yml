@@ -30,22 +30,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for required in browser-demo/index.html mobile/touch-controls.js mobile/touch-controls.css; do
+          for required in overhaul/index.html overhaul/js/main.js audio/cup_of_liber_tea_combat.mp3 art/radio_command.png; do
             if [[ ! -f "game/$required" ]]; then
               echo "::error::Missing game/$required."
               exit 1
             fi
           done
-          mkdir -p _site
-          cp -a game/art game/audio game/browser-demo game/mobile _site/
-          printf '%s\n' \
-            '<!doctype html>' \
-            '<html lang="en"><head><meta charset="utf-8">' \
-            '<meta name="viewport" content="width=device-width, initial-scale=1">' \
-            '<meta http-equiv="refresh" content="0; url=./browser-demo/index.html">' \
-            '<title>Behind Enemy Lines</title></head>' \
-            '<body><a href="./browser-demo/index.html">Play Behind Enemy Lines</a></body></html>' \
-            > _site/index.html
+          mkdir -p _site/play _site/audio _site/art _site/browser-demo
+          cp -a game/overhaul/index.html game/overhaul/js _site/play/
+          cp game/audio/{liberty_day_anthem,cup_of_liber_tea_combat,by_order_of_high_command_boss}.mp3 _site/audio/
+          cp game/art/radio_*.png _site/art/
+          # The site root and the original game's address both lead to the current game.
+          redirect() {
+            printf '%s\n' \
+              '<!doctype html>' \
+              '<html lang="en"><head><meta charset="utf-8">' \
+              '<meta name="viewport" content="width=device-width, initial-scale=1">' \
+              "<meta http-equiv=\"refresh\" content=\"0; url=$1\">" \
+              '<title>Behind Enemy Lines</title></head>' \
+              "<body><a href=\"$1\">Play Behind Enemy Lines</a></body></html>"
+          }
+          redirect ./play/index.html > _site/index.html
+          redirect ../play/index.html > _site/browser-demo/index.html
           touch _site/.nojekyll
           echo "Browser game staged successfully."
 

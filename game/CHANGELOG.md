@@ -1,3 +1,11 @@
+# v2.0.0
+
+- Rebuilt the whole campaign on a new engine in `overhaul/`: three connected maps, tactical combat, stratagems, three bosses, new art and jointed animation.
+- Rebindable keyboard, mouse and controller, plus touch, with prompts that follow the device in use.
+- Saves from version 1 do not carry over.
+
+---
+
 ## v1.0.17 — Radio Portrait Upgrade
 
 - Eight new native 64×64, reduced-palette 16-bit-style portraits for Mission Control, the playable Helldiver, Shelter Twelve's survivor representative, Automaton command, the Warden, the Reactor Sentinel, shipboard technical/archival feeds, and anonymous intercepted broadcasts.

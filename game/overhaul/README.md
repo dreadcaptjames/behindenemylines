@@ -1,6 +1,6 @@
-# Overhaul (in progress)
+# Behind Enemy Lines, version 2
 
-A ground-up rebuild of the game. The published game in `../browser-demo` is untouched, and the Pages workflow does not deploy this folder yet.
+A ground-up rebuild, and the version published on GitHub Pages. The original game remains in `../browser-demo` for reference.
 
 ## Direction, chosen by the project owner
 
