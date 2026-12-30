@@ -2,8 +2,7 @@
 // Interface: drawn at 1280x720 over the pixel world so text stays sharp on every screen.
 const F = (n, w = 700) => `${w} ${n}px "Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif`;
 const GOLD = '#f2c23a', INK = '#0b0f12', PALE = '#eef0ea', DIM = '#a9b4b5', BLUE = '#6cc9f5', WARN = '#ff6a4a';
-let ui; const portraits = {}, artBase = document.documentElement.dataset.art || '../art/';
-for (const n of ['command', 'survivor', 'automaton', 'helldiver', 'warden', 'technician', 'sentinel', 'unknown']) { const i = new Image(); i.src = artBase + 'radio_' + n + '.png'; portraits[n] = i; }
+let ui;
 const txt = (s, x, y, n = 24, c = PALE, a = 'left', w = 700) => { ui.font = F(n, w); ui.textAlign = a; ui.fillStyle = c; ui.fillText(s, x, y); };
 const R = (c, x, y, w, h) => { ui.fillStyle = c; ui.fillRect(x, y, w, h); };
 const wrap = (s, n, w) => { ui.font = F(n, 600); const o = ['']; for (const k of s.split(' ')) { const t = o[o.length - 1] + (o[o.length - 1] ? ' ' : '') + k; if (ui.measureText(t).width > w) o.push(k); else o[o.length - 1] = t; } return o; };
@@ -36,7 +35,7 @@ function drawHUD(dt) {
   if (game.event?.on) { const v = game.event; txt(v.title, 640, 60, 30, WARN, 'center'); txt(`Wave ${Math.min(v.i, v.waves.length)} of ${v.waves.length}`, 640, 90, 23, PALE, 'center', 600); }
   for (const e of game.enemies) if (!e.dead && e.mark > 0) txt('!', (e.x - cam.x) * 2, (e.y - (e.fly ? 20 : e.h) - cam.y) * 2 - 18, 42, WARN, 'center');
   // radio: subtitles with a portrait, so the fight never stops for a cutscene
-  const r = game.radio[0]; if (r && r.t !== undefined) { const L = wrap(r.text.slice(0, Math.floor(r.t * 62)), 25, 560), h = 118, y = touch ? 184 : 482, x = 290; ui.globalAlpha = Math.min(1, r.t * 6); R('rgba(8,12,14,.88)', x, y, 720, h); const im = portraits[r.who]; ui.imageSmoothingEnabled = false; if (im?.naturalWidth) ui.drawImage(im, x + 9, y + 9, 100, 100); txt(r.name, x + 126, y + 32, 23, ['warden', 'automaton', 'sentinel'].includes(r.who) ? WARN : GOLD); L.slice(0, 3).forEach((l, i) => txt(l, x + 126, y + 60 + i * 25, 24, PALE, 'left', 600)); ui.globalAlpha = 1; }
+  const r = game.radio[0]; if (r && r.t !== undefined) { const shown = Math.floor(r.t * 62), L = wrap(r.text, 25, 536), y = touch ? 184 : 482, x = 290; ui.globalAlpha = Math.min(1, r.t * 6); R('rgba(8,12,14,.9)', x, y, 720, 118); R(FACE_COL[r.who] || GOLD, x, y, 720, 2); Face.draw(r.who, x + 10, y - 18, t, shown < r.text.length); txt(r.name, x + 158, y + 33, 23, FACE_COL[r.who] || GOLD); let n = shown; L.slice(0, 3).forEach((l, i) => { txt(l.slice(0, Math.max(0, n)), x + 158, y + 60 + i * 25, 24, PALE, 'left', 600); n -= l.length + 1; }); ui.globalAlpha = 1; }
   if (p.dead > 0 && p.dead < 2) { R(`rgba(6,8,10,${clamp((2 - p.dead) * .5, 0, .8)})`, 0, 0, 1280, 720); txt('HELLDIVER DOWN', 640, 340, 66, WARN, 'center'); txt('Reinforcement launching', 640, 384, 28, PALE, 'center', 600); }
 }
 function drawStrat(p, t) {
@@ -63,7 +62,7 @@ function drawMenu() { const c = menuX(), y = menuY(); menuItems().forEach((m, i)
 function drawTitle(t) {
   const v = ui.createLinearGradient(0, 0, 820, 0); v.addColorStop(0, 'rgba(6,9,11,.88)'); v.addColorStop(1, 'rgba(6,9,11,0)'); ui.fillStyle = v; ui.fillRect(0, 0, 820, 720);
   txt('HELLDIVERS', 92, 176, 104, GOLD, 'left', 800); txt('BEHIND ENEMY LINES', 95, 236, 58, PALE, 'left', 700); wrap('Relay Delta-9 has gone dark. You are the only one who made it down.', 27, 620).forEach((l, i) => txt(l, 96, 288 + i * 31, 27, DIM, 'left', 600));
-  if (Menu.conf) txt('Starting over erases your saved mission.', 96, 350, 24, WARN, 'left', 600); drawMenu(); txt('Unofficial fan game. Version 2.0.', 96, 690, 20, DIM, 'left', 600);
+  if (Menu.conf) txt('Starting over erases your saved mission.', 96, 350, 24, WARN, 'left', 600); drawMenu(); txt('Unofficial fan game. Version 2.0.1', 96, 690, 20, DIM, 'left', 600);
 }
 function drawPause() { R('rgba(6,9,11,.9)', 0, 0, 1280, 720); txt('PAUSED', 640, 176, 72, GOLD, 'center', 800); drawMenu(); { const k = keyName, L = Input.device === 'touch' ? [] : [[['left', 'move'], ['jump', 'jump'], ['down', 'crouch'], ['prone', 'prone'], ['dive', 'dive'], ['fire', 'fire'], ['reload', 'reload']], [['grenade', 'grenade'], ['stim', 'stim'], ['swap', 'swap weapon'], ['use', 'use'], ['strat', 'stratagems'], ['map', 'map']]]; L.forEach((r, i) => { const s = r.map(([a, n]) => `${a === 'left' ? (Input.device === 'pad' ? 'STICK' : k('left') + ' / ' + k('right')) : k(a)}  ${n}`).join('      '); ui.font = F(22, 600); txt(s, 640, 644 + i * 32, Math.min(22, 22 * 1200 / ui.measureText(s).width), DIM, 'center', 600); }); } }
 function drawEnd() { R('rgba(6,9,11,.86)', 0, 0, 1280, 720); txt('SHELTER TWELVE IS OPEN', 640, 200, 84, GOLD, 'center', 800); wrap('Fourteen survivors, six of them children, walk out past the machine that was built to keep them quiet. Every destroyer in the sector is listening.', 29, 760).forEach((l, i) => txt(l, 640, 262 + i * 34, 29, PALE, 'center', 600)); const s = Math.floor(game.time); txt(`Automatons destroyed ${game.kills}      Helldivers lost ${game.deaths}      Records ${game.intel.size} of ${Object.keys(LOGS).length}      Time ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 640, 376, 26, DIM, 'center', 600); drawMenu(); }

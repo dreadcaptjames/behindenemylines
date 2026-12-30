@@ -1,3 +1,10 @@
+# v2.0.1
+
+- New animated radio portraits for every speaker, including the Overseer, the facility loudspeaker and recovered records.
+- Long radio lines no longer reflow while they type out.
+
+---
+
 # v2.0.0
 
 - Rebuilt the whole campaign on a new engine in `overhaul/`: three connected maps, tactical combat, stratagems, three bosses, new art and jointed animation.

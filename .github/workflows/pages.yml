@@ -30,16 +30,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for required in overhaul/index.html overhaul/js/main.js audio/cup_of_liber_tea_combat.mp3 art/radio_command.png; do
+          for required in overhaul/index.html overhaul/js/main.js audio/cup_of_liber_tea_combat.mp3; do
             if [[ ! -f "game/$required" ]]; then
               echo "::error::Missing game/$required."
               exit 1
             fi
           done
-          mkdir -p _site/play _site/audio _site/art _site/browser-demo
+          mkdir -p _site/play _site/audio _site/browser-demo
           cp -a game/overhaul/index.html game/overhaul/js _site/play/
           cp game/audio/{liberty_day_anthem,cup_of_liber_tea_combat,by_order_of_high_command_boss}.mp3 _site/audio/
-          cp game/art/radio_*.png _site/art/
           # The site root and the original game's address both lead to the current game.
           redirect() {
             printf '%s\n' \

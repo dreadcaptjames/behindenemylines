@@ -33,7 +33,7 @@ Three original compositions give the campaign its musical identity:
 
 ## Development
 
-The game is in [`game/overhaul/`](game/overhaul/) and has no build step; its [README](game/overhaul/README.md) covers the files and tests. Music and radio portraits come from `game/audio` and `game/art`.
+The game is in [`game/overhaul/`](game/overhaul/) and has no build step; its [README](game/overhaul/README.md) covers the files and tests. The music comes from `game/audio`.
 
 Pushing a change under `game/` to `main` publishes it to GitHub Pages. Everything else in `game/` is the original v1.0.17 game and its Godot prototype, kept for reference and no longer published. The release ZIPs, `release-parts/`, and the top-level `mobile/` folder are historical archives.
 

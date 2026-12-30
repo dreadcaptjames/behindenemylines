@@ -4,7 +4,7 @@
 const ACTS = {}, act = () => ACTS[game.act];
 const LOGS = {
   l1: ['COLONY BLACK BOX 01', 'Evacuation request denied. Reason given: Relay Delta-9 priority classified.'],
-  l2: ['FOUNDRY SHIFT LOG', 'They stopped shipping steel out in spring. Everything we pour now goes down the freight lift. Nobody comes back up to say why.'],
+  l2: ['FOUNDRY SHIFT LOG', 'They stopped shipping steel out in spring. Now it all goes down the freight lift, and nobody comes back up to say why.'],
   l3: ['MAINTENANCE DIRECTIVE 03', 'Cutter supply moved to the lower works. Archive access remains sealed by order.'],
   l4: ['DELTA-9 RECORD // CLASSIFIED', 'Super Earth override accepted at 04:17. The relay silence was an inside job.'],
   l5: ['EMERGENCY BROADCAST 07', 'Civilian evac shuttles were recalled. A SEAF officer sealed the lower tunnels.'],
@@ -81,7 +81,7 @@ function useProp(q) {
   if (q.type === 'term') {
     F[q.id] = true; Snd.play('ready'); if (TERMS[q.id]) TERMS[q.id](S, q); else if (q.id === 'field') S(['command', 'SES JUDGMENT OF DAWN', 'Helldiver? We had you listed as killed in action. Your signal is weak, but we can reach you.'], ['command', 'SES JUDGMENT OF DAWN', 'Resupply and one orbital gun are yours. Mark the trench below and stand well back.']);
     else { S(['command', 'SES JUDGMENT OF DAWN', 'Relay is up. Full support restored: Eagle, anti-tank, sentry. The perimeter gate is opening.'], ['command', 'MISSION CONTROL', 'A Warden holds the eastern grounds. Its front plate will stop a rifle. Its furnace vents will not.']); }
-  } else if (q.type === 'log') { game.intel.add(q.id); S(['technician', LOGS[q.id][0], LOGS[q.id][1]]); }
+  } else if (q.type === 'log') { game.intel.add(q.id); S(['record', LOGS[q.id][0], LOGS[q.id][1]]); }
   else if (q.type === 'jet') { F.jet = p.jet = true; S(['technician', 'THRUSTERS ONLINE', `Press ${keyName('jump')} again in the air to burn. One burn per jump; it recharges when you land.`]); }
   else if (q.type === 'gun') { F.breaker = true; p.guns.splice(1, 0, 'breaker'); switchGun(p, 1); S(['technician', 'SG-225 BREAKER', 'Drum-fed shotgun. Devastating up close, useless at range. Switch weapons with ' + keyName('swap') + '.']); }
   else if (q.type === 'armor') { F.armor = true; p.hp = p.max; S(['technician', 'REINFORCED PLATING', 'You now take a quarter less damage. Someone hid this here for a soldier who never came.']); }
