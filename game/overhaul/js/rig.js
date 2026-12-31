@@ -53,7 +53,8 @@ function drawGun(g, kind, o = {}) { // origin at the grip, barrel along +x
 }
 
 // ---------------------------------------------------------------- Helldiver
-const HC = { suit: '#1d2226', suitF: '#14181b', plate: '#434c53', plateF: '#2a3035', hi: '#8d999e', gold: '#f2b929', goldF: '#9c7420', visor: '#ffb02e' };
+const HC = { ink: '#0b0d10', suit: '#191c21', suitF: '#111317', plate: '#343941', plateF: '#20242a', hi: '#8a929b', gold: '#ffc61a', goldD: '#c98f12', goldF: '#8f6812', visor: '#ffb02e' };
+// Standard-issue Helldiver: black plate, yellow trim, winged skull on the shoulder, yellow-hemmed cape.
 function heroSolve(p) { // joints in local space from the smoothed pose
   const s = p.pose, sl = Math.sin(s.lean), cl = Math.cos(s.lean), hip = [s.hx, s.hy];
   const at = (u, f) => [hip[0] + sl * u + cl * f, hip[1] - cl * u + sl * f];
@@ -66,45 +67,55 @@ function heroSolve(p) { // joints in local space from the smoothed pose
 }
 const heroMuzzle = p => { const j = heroSolve(p); return { x: p.x + j.muzzle[0] * p.face, y: p.y + p.step + j.muzzle[1] }; };
 function drawHero(g, p, t) {
-  const s = p.pose, j = heroSolve(p), C = HC;
+  const s = p.pose, j = heroSolve(p), C = HC, at = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
   const leg = (f, far) => {
-    const q = ik(j.hip[0] + (far ? 1 : -1), j.hip[1], f[0], f[1] - 3, 10.5, 11, -1), P = far ? C.plateF : C.plate;
-    limb(g, q.a, q.k, 6.5, 5, far ? C.suitF : C.suit); limb(g, q.k, q.e, 5, 4, far ? C.suitF : C.suit);
-    limb(g, [lerp(q.a[0], q.k[0], .25), lerp(q.a[1], q.k[1], .25)], [lerp(q.a[0], q.k[0], .8), lerp(q.a[1], q.k[1], .8)], 6, 5, P, far ? 0 : C.hi);
-    limb(g, [lerp(q.k[0], q.e[0], .2), lerp(q.k[1], q.e[1], .2)], [lerp(q.k[0], q.e[0], .85), lerp(q.k[1], q.e[1], .85)], 5.5, 4.5, P, far ? 0 : C.hi);
-    g.fillStyle = far ? C.goldF : C.gold; g.beginPath(); g.arc(q.k[0] + .8, q.k[1], 2.2, 0, 7); g.fill();
-    g.save(); g.translate(q.e[0], q.e[1]); g.rotate(f[2] || 0); poly(g, far ? '#101316' : '#1a1e22', -4, -1, 1, -2, 6, 1, 6, 3.4, -4, 3.4); box(g, far ? '#20262a' : '#59646b', -3, 2.4, 9, 1); g.restore();
+    const q = ik(j.hip[0] + (far ? 1 : -1), j.hip[1], f[0], f[1] - 3, 10.5, 11, -1), P = far ? C.plateF : C.plate, Y = far ? C.goldF : C.gold, H = far ? 0 : C.hi;
+    limb(g, q.a, q.k, 7, 5.4, far ? C.suitF : C.suit); limb(g, q.k, q.e, 5.4, 4.4, far ? C.suitF : C.suit);
+    limb(g, at(q.a, q.k, .18), at(q.a, q.k, .72), 6.6, 5.6, P); limb(g, at(q.k, q.e, .24), at(q.k, q.e, .84), 6, 5, P, H);
+    for (const [a, b, u, v, o] of [[q.a, q.k, .2, .74, .9], [q.k, q.e, .3, .86, 1.1]]) { const m = at(a, b, u), n = at(a, b, v), r = Math.atan2(n[1] - m[1], n[0] - m[0]), x = Math.sin(r) * o, y = -Math.cos(r) * o; g.strokeStyle = Y; g.lineWidth = 1.8; g.beginPath(); g.moveTo(m[0] + x, m[1] + y); g.lineTo(n[0] + x, n[1] + y); g.stroke(); } // stripes down the thigh and shin
+    g.save(); g.translate(...q.k); g.rotate(Math.atan2(q.e[1] - q.a[1], q.e[0] - q.a[0]) - Math.PI / 2); poly(g, C.ink, -2.2, -3.6, 3.6, -3.6, 4.4, 0, 3, 3.8, -1.6, 3.6); poly(g, Y, -1.2, -2.6, 2.9, -2.6, 3.5, 0, 2.3, 2.8, -.8, 2.6); if (!far) box(g, '#ffe680', .6, -2.4, 2, 1.2); g.restore();
+    g.save(); g.translate(q.e[0], q.e[1]); g.rotate(f[2] || 0); poly(g, far ? '#0e1013' : '#1b1e23', -4.6, -1.8, 1.6, -2.6, 6.4, .8, 6.6, 3.4, -4.8, 3.4); poly(g, P, .6, -2.2, 5.6, .8, 5.8, 1.8, .6, .2); box(g, far ? '#23272c' : '#6b737b', -4.6, 2.6, 11, .9); g.restore();
   };
   leg(s.fb, true);
   // far arm supports the weapon, or works the magazine during a reload
   const r = p.reload > 0 ? 1 - p.reload / p.reloadMax : 0;
   let hand = p.held === 'ball' ? [j.sh[0] + 6, j.sh[1] + 7] : j.gp(p.held === 'eat' ? 7 : 10, 0);
-  if (r > 0) { const mag = j.gp(6, 4), belt = [j.hip[0] + 3, j.hip[1] + 1]; const k = r < .25 ? r / .25 : r < .5 ? 1 : r < .75 ? 1 - (r - .5) / .25 : 0; hand = [lerp(mag[0], belt[0], k), lerp(mag[1], belt[1], k)]; }
+  if (r > 0) { const mag = j.gp(6, 4), belt = [j.hip[0] + 3, j.hip[1] + 1], k = r < .25 ? r / .25 : r < .5 ? 1 : r < .75 ? 1 - (r - .5) / .25 : 0; hand = [lerp(mag[0], belt[0], k), lerp(mag[1], belt[1], k)]; }
   if (s.climb > .5) hand = [7, j.sh[1] - 5 - Math.sin(p.climbPhase) * 5];
-  const fa = ik(j.sh[0] + 2, j.sh[1] + 1, hand[0], hand[1], 8, 8.5, 1); limb(g, fa.a, fa.k, 5, 4, C.suitF); limb(g, fa.k, fa.e, 4.5, 3.5, C.plateF); g.fillStyle = '#0d0f11'; g.beginPath(); g.arc(fa.e[0], fa.e[1], 2.2, 0, 7); g.fill();
+  const fa = ik(j.sh[0] + 2, j.sh[1] + 1, hand[0], hand[1], 8, 8.5, 1); limb(g, fa.a, fa.k, 5.2, 4.2, C.suitF); limb(g, fa.k, fa.e, 4.8, 3.8, C.plateF); band(fa, .3, C.goldF, 5); g.fillStyle = C.ink; g.beginPath(); g.arc(...fa.e, 2.3, 0, 7); g.fill();
   if (r > .28 && r < .8) box(g, '#48525a', fa.e[0] - 1, fa.e[1] - 2, 4, 6);
-  // backpack and torso
+  // backpack, chest and belt
   g.save(); g.translate(j.hip[0], j.hip[1]); g.rotate(s.lean);
-  if (p.jet) { box(g, '#15191c', -12, -14, 7, 13); box(g, '#5b666d', -12, -14, 7, 2); box(g, C.gold, -11, -9, 2, 4); box(g, '#0c0e10', -12, -1, 3, 3); box(g, '#0c0e10', -8, -1, 3, 3); }
-  else { box(g, '#15191c', -10, -13, 5, 10); box(g, '#3b444a', -10, -13, 5, 2); }
-  poly(g, C.suit, -5, 1, 5, 1, 6, -8, 5, -14, -5, -14, -6, -8);
-  poly(g, C.plate, -5.5, -5.5, 6, -5.5, 7.5, -10, 5, -14, -5, -14, -6.5, -10); poly(g, C.hi, -5, -14, 5, -14, 6, -13, -5, -13);
-  poly(g, C.gold, 0, -7, 6.5, -8, 7, -9.5, 0, -8.5); box(g, C.plateF, -5, -3, 10, 2); box(g, '#0e1113', -5.5, -1, 11.5, 2.4); box(g, C.gold, 1.5, -1, 3, 2); box(g, '#2c3338', -4, -.6, 3, 3.4);
+  if (p.jet) { box(g, C.ink, -13, -15.5, 8, 15); box(g, C.plate, -12.4, -15, 6.6, 13); box(g, C.hi, -12.4, -15, 6.6, 1.4); box(g, C.gold, -11.4, -11.4, 2, 2.4); box(g, C.gold, -11.4, -7.8, 2, 2.4); box(g, C.ink, -12.4, -1.4, 3, 3); box(g, C.ink, -8.8, -1.4, 3, 3); }
+  else { box(g, C.ink, -11.4, -14.6, 6.6, 12.4); box(g, C.plate, -10.8, -14, 5.4, 11); box(g, C.hi, -10.8, -14, 5.4, 1.3); box(g, C.gold, -10, -10.8, 1.8, 2.2); box(g, C.gold, -10, -7.6, 1.8, 2.2); }
+  poly(g, C.suit, -5, 2, 5, 2, 6, -8, 5, -14, -5, -14, -6, -8);
+  poly(g, C.plate, -5.6, -5, 6.2, -5, 7.8, -9.6, 5.6, -14.4, -5, -14.4, -6.6, -10); poly(g, C.hi, -5, -14.4, 5.6, -14.4, 6.5, -13, -5, -13.2);
+  poly(g, C.gold, 1, -11.6, 6.9, -12.4, 7.7, -10, 5.4, -8.8, 1, -9.4); box(g, C.plateF, -5, -3.6, 10.4, 2); // yellow collar plate
+  box(g, C.ink, -6, -1.6, 12.4, 3); box(g, C.gold, 1.6, -1.5, 3.4, 2.6); box(g, '#5c450f', 2.5, -.7, 1.6, 1); box(g, C.plate, -5.4, -.8, 4, 4); box(g, C.hi, -5.4, -.8, 4, .8);
   g.restore();
   leg(s.ff, false);
-  // helmet
-  g.save(); g.translate(j.head[0], j.head[1]); g.rotate(clamp(s.lean * .15 + j.ang * .45, -.6, .5));
-  poly(g, '#2b3238', -5.5, 3, -6, -2, -3.5, -6, 2, -6.5, 5.5, -3.5, 6, 1, 4, 4.5, -3, 5); poly(g, C.plate, -5, -2, -3, -5.5, 2, -6, 5, -3.4, 1, -3); poly(g, C.hi, -3, -5.8, 2, -6.4, 4, -5, -2, -4.8);
-  poly(g, C.visor, 1, -2.4, 6.2, -2.8, 6.3, .6, 2.2, 1.1); poly(g, '#fff0b8', 3, -2.4, 6, -2.6, 6, -1.6, 3.4, -1.4); box(g, C.gold, -4.5, -1.4, 4, 1.4); poly(g, '#14181b', 2, 2, 6, 1.6, 5, 5, 1, 5); box(g, '#5c676d', 3, 2.6, 2, 1.2);
+  // helmet: crest stripe, ear guard, heavy brow over an amber visor, breathing mask
+  g.save(); g.translate(j.head[0], j.head[1] - .4); g.rotate(clamp(s.lean * .15 + j.ang * .45, -.6, .5));
+  poly(g, C.ink, -6.6, 3.2, -7, -2.4, -4.4, -6.8, 1, -7.8, 5.2, -5.4, 7.6, -3.2, 7.2, 3, 5.4, 6, -2, 6, -4.6, 4.6);
+  poly(g, C.plate, -5.8, 2, -6, -2.4, -3.8, -5.9, 1, -6.8, 4.6, -4.6, 5, -3, -1, -2.6, -1, 4.4, -4, 3.6); poly(g, C.hi, -3.6, -5.7, -1.4, -6.4, -2.4, -4.4, -4.6, -3);
+  poly(g, C.gold, -1.6, -6.6, 1.2, -7.4, 4.4, -5.2, 5, -3.4, 2.8, -3.4, 1.6, -5); // crest
+  poly(g, C.hi, .4, -3.7, 7.8, -3.9, 7.8, -2.6, .4, -2.4);
+  poly(g, '#8a4a08', .8, -2.4, 6.9, -2.6, 6.8, 1.2, 3, 1.4, .8, .4); poly(g, C.visor, 1.6, -2.1, 6.9, -2.3, 6.8, .8, 3.4, 1); poly(g, '#fff3c0', 4, -2, 6.8, -2.2, 6.7, -.6, 4.2, -.4);
+  poly(g, '#23272d', .4, 1.4, 3, 2, 7, 1.6, 6.6, 4.4, 4.8, 5.4, .6, 5); box(g, '#6b737b', 2, 2.8, 1, 1.8); box(g, '#6b737b', 4, 2.8, 1, 1.8); box(g, C.ink, 5.6, 2.8, 1, 1.6);
+  g.fillStyle = C.gold; g.beginPath(); g.arc(-2.6, 0, 2, 0, 7); g.fill(); box(g, C.ink, -3.4, -.6, 1.8, 1.8);
   g.restore();
   // weapon, then near arm over it
-  if (p.stimT > 0) {
-    const h = [j.sh[0] + 5, j.sh[1] + 9], n = ik(j.sh[0], j.sh[1], h[0], h[1], 8, 8.5, 1); limb(g, n.a, n.k, 5.5, 4.5, C.suit); limb(g, n.k, n.e, 5, 4, C.plate, C.hi); box(g, '#5ff0c0', h[0], h[1] - 2, 5, 2); shoulder(); return;
-  }
+  if (p.stimT > 0) { const h = [j.sh[0] + 5, j.sh[1] + 9], n = ik(j.sh[0], j.sh[1], h[0], h[1], 8, 8.5, 1); near(n); box(g, '#5ff0c0', h[0], h[1] - 2, 5, 2); return; }
   if (s.climb < .5) { g.save(); g.translate(...j.grip); g.rotate(j.ang); drawGun(g, p.held, { noMag: r > .18 && r < .78, lit: true }); g.restore(); }
-  const nh = s.climb > .5 ? [7, j.sh[1] - 5 + Math.sin(p.climbPhase) * 5] : j.gp(0, 2), na = ik(j.sh[0], j.sh[1], nh[0], nh[1], 8, 8.5, 1);
-  limb(g, na.a, na.k, 5.5, 4.5, C.suit); limb(g, na.k, na.e, 5, 4, C.plate, C.hi); g.fillStyle = '#0d0f11'; g.beginPath(); g.arc(na.e[0], na.e[1], 2.4, 0, 7); g.fill(); shoulder();
-  function shoulder() { g.save(); g.translate(...j.sh); g.rotate(s.lean + j.ang * .25); poly(g, '#2b3238', -5, 3, -5, -2, -2, -4.5, 3, -4, 5, -1, 4, 4, -2, 5); poly(g, C.plate, -4, 1.5, -4, -2, -1.5, -3.6, 2.6, -3.2, 4, -.6, 3, 2.4); poly(g, C.gold, -4.4, 2.4, 3.6, 3, 3.4, 4, -3, 4.2); box(g, '#e8e4d8', -1.4, -1.8, 3, 2.4); box(g, '#22282d', -.8, -1.2, 1, 1); g.restore(); }
+  const nh = s.climb > .5 ? [7, j.sh[1] - 5 + Math.sin(p.climbPhase) * 5] : j.gp(0, 2); near(ik(j.sh[0], j.sh[1], nh[0], nh[1], 8, 8.5, 1));
+  function band(q, u, c, w) { const m = at(q.k, q.e, u), a = Math.atan2(q.e[1] - q.k[1], q.e[0] - q.k[0]); g.save(); g.translate(...m); g.rotate(a); box(g, c, -1, -w / 2, 2.2, w); g.restore(); }
+  function near(n) {
+    limb(g, n.a, n.k, 5.8, 4.8, C.suit); limb(g, n.k, n.e, 5.2, 4.4, C.plate, C.hi); band(n, .22, C.gold, 5.4); g.fillStyle = C.ink; g.beginPath(); g.arc(...n.e, 2.6, 0, 7); g.fill(); box(g, C.goldD, n.e[0] - .4, n.e[1] - 1.6, 1.4, 2.6);
+    // the shoulder plate carries the winged skull, large enough to read at a glance
+    g.save(); g.translate(j.sh[0] - .6, j.sh[1] + .2); g.rotate(s.lean + j.ang * .18);
+    poly(g, C.ink, -6.4, 6.2, -6.8, -1.8, -4, -6.4, 1.4, -6.8, 5.6, -3.6, 6.2, 6.2); poly(g, '#262a31', -5.4, 4.2, -5.7, -1.6, -3.4, -5.3, 1.2, -5.7, 4.6, -3, 5.2, 4.2); poly(g, C.plate, -5.4, -1.6, -3.4, -5.3, 1.2, -5.7, 4.4, -3.2, 1, -4, -3, -3.4); poly(g, C.hi, -3.4, -5.3, 1.2, -5.7, 3, -4.4, 1, -4.8, -3, -4.5); poly(g, C.gold, -5.5, 3.2, 5.2, 3.2, 5.4, 5.6, -5.6, 5.6); poly(g, '#ffe680', 1, 3.2, 5.2, 3.2, 5.2, 4.1, 1, 4.1); g.restore();
+    const sx = Math.round(j.sh[0]) - 3, sy = Math.round(j.sh[1]) - 3; g.fillStyle = C.gold; for (const [x, y, w] of [[1, 0, 3], [0, 1, 5], [0, 2, 1], [2, 2, 1], [4, 2, 1], [0, 3, 5], [1, 4, 1], [3, 4, 1], [-1, 1, 1], [5, 1, 1]]) g.fillRect(sx + x, sy + y, w, 1); // the skull stays on whole pixels, so it never smears
+  }
 }
 // Cape: a verlet cloth strip in world space, so running, falling and diving all move it.
 function capeInit(p) { p.cape = Array.from({ length: 7 }, (_, i) => ({ x: p.x - p.face * 3, y: p.y - 34 + i * 4.5, px: p.x - p.face * 3, py: p.y - 34 + i * 4.5 })); }
@@ -119,12 +130,12 @@ function capeStep(p, dt, wind) {
     if (n.y > p.y - 1) n.y = p.y - 1; const back = ax - p.face * (1 + i * .7); if ((n.x - back) * p.face > 0 && p.pose.lean < .9) n.x = lerp(n.x, back, .6);
   }
 }
-function drawCape(g, p, x, y) {
-  const c = p.cape; if (!c) return; const L = [], R = [];
-  for (let i = 0; i < c.length; i++) { const a = c[Math.max(0, i - 1)], b = c[Math.min(c.length - 1, i + 1)], t = Math.atan2(b.y - a.y, b.x - a.x), w = 2.6 + i * .75; L.push([c[i].x - x - Math.sin(t) * w, c[i].y - y + Math.cos(t) * w]); R.push([c[i].x - x + Math.sin(t) * w, c[i].y - y - Math.cos(t) * w]); }
-  const path = (A, B) => { g.beginPath(); A.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); [...B].reverse().forEach(q => g.lineTo(...q)); g.closePath(); g.fill(); };
-  g.fillStyle = '#191d22'; path(L, R); const back = p.face > 0 ? L : R; g.fillStyle = '#c9951f'; path(back, back.map((q, i) => [lerp(q[0], (back === L ? R : L)[i][0], .24), lerp(q[1], (back === L ? R : L)[i][1], .24)]));
-  const n = c.length - 1; g.fillStyle = '#f2b929'; path([L[n - 1], L[n]].map((q, i) => i ? q : [lerp(L[n - 1][0], L[n][0], .5), lerp(L[n - 1][1], L[n][1], .5)]), [[lerp(R[n - 1][0], R[n][0], .5), lerp(R[n - 1][1], R[n][1], .5)], R[n]]);
+function drawCape(g, p, x, y) { // black cloth, soft folds, yellow hem and leading edge
+  const c = p.cape; if (!c) return; const L = [], R = [], n = c.length - 1;
+  for (let i = 0; i <= n; i++) { const a = c[Math.max(0, i - 1)], b = c[Math.min(n, i + 1)], t = Math.atan2(b.y - a.y, b.x - a.x), w = 2.8 + i * .86; L.push([c[i].x - x - Math.sin(t) * w, c[i].y - y + Math.cos(t) * w]); R.push([c[i].x - x + Math.sin(t) * w, c[i].y - y - Math.cos(t) * w]); }
+  const top = p.face > 0 ? R : L, low = p.face > 0 ? L : R, mid = u => top.map((q, i) => [lerp(q[0], low[i][0], u), lerp(q[1], low[i][1], u)]), path = (A, B, col) => { g.fillStyle = col; g.beginPath(); A.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); [...B].reverse().forEach(q => g.lineTo(...q)); g.closePath(); g.fill(); };
+  path(top, low, '#17191e'); path(mid(.08), mid(.26), '#343942'); path(mid(.46), mid(.58), '#2a2e36'); path(mid(.3), mid(.38), '#0c0e11'); path(mid(.66), mid(.74), '#0c0e11'); path(mid(.87), low, '#ffc61a');
+  const cut = (A, u) => [[lerp(A[n - 1][0], A[n][0], u), lerp(A[n - 1][1], A[n][1], u)], A[n]]; path(cut(top, .15), cut(low, .15), '#ffc61a'); path(cut(mid(.3), .15), cut(mid(.42), .15), '#c98f12'); path(cut(mid(.64), .15), cut(mid(.74), .15), '#c98f12');
 }
 
 // ---------------------------------------------------------------- Automatons

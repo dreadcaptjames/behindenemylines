@@ -1,3 +1,9 @@
+# v2.0.3
+
+- Reworked the Helldiver to read clearly as standard-issue armor: winged skull shoulder, helmet crest and brow, breathing mask, yellow trim and a yellow-hemmed cape. The radio portrait, shelter drawing and icon match.
+
+---
+
 # v2.0.2
 
 - Phones and tablets: double-tap zoom, pinch zoom, long-press menus, text selection and pull-to-refresh no longer interrupt play.
