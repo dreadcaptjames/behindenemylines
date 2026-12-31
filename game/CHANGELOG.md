@@ -1,3 +1,12 @@
+# v2.1.1
+
+- Touch: stratagem codes work again, now with large arrow buttons and a readable code list. Aim with the right stick and let go to throw; a dotted arc shows where the beacon lands.
+- Touch: pushing the stick up stands you up from prone again.
+- Touch: tutorial hints no longer sit under the controls.
+- Controllers get the same beacon arc.
+
+---
+
 # v2.1.0
 
 - The story now runs through the main path: three quiet scenes, one per act, and a full ending.

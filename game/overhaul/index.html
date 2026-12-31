@@ -26,6 +26,9 @@ canvas{display:block;width:min(100vw,177.778vh);width:min(100dvw,177.778dvh);asp
 #touch>*{zoom:var(--s,1)}#move{left:var(--l)}#aim{right:var(--e);border-color:#f2c23a80}#aim i{background:#f2c23a90}
 .row{position:absolute;display:flex;gap:8px}#touch button{min-width:52px;height:48px;border-radius:24px;border:2px solid #eef0ea50;background:#0b0f1299;color:#eef0ea;font:inherit;touch-action:none}
 #r1{right:var(--e);bottom:calc(var(--b) + 172px)}#r2{right:calc(var(--e) + 144px);bottom:var(--b);flex-direction:column}#r3{left:var(--l);bottom:calc(var(--b) + 144px)}#r4{left:var(--l);top:var(--t)}#touch button.on{background:#f2c23a;color:#0b0f12}#touch #r4 button{height:40px}
+#code{display:none;position:absolute;left:calc(var(--l) - 6px);bottom:calc(var(--b) - 8px);width:198px;height:198px}#touch #code button{position:absolute;width:66px;height:66px;min-width:0;border-radius:14px;border-color:#f2c23a;background:#0b0f12d9;display:grid;place-items:center}#code button::before{content:"";width:0;height:0;border:15px solid transparent;border-bottom:22px solid #f2c23a;border-top:0}#touch #code button.on::before{border-bottom-color:#0b0f12}
+#code [data-a=up]{left:66px;top:0}#code [data-a=left]{left:0;top:66px}#code [data-a=right]{right:0;top:66px}#code [data-a=down]{left:66px;bottom:0}#code [data-a=left]::before{transform:rotate(-90deg)}#code [data-a=right]::before{transform:rotate(90deg)}#code [data-a=down]::before{transform:rotate(180deg)}
+#touch.code #code{display:block}#touch.code #move,#touch.code #r1,#touch.code #r2,#touch.code #r4,#touch.code #r3 [data-a=stim],#touch.code #aim{visibility:hidden}#touch.code #r3{bottom:calc(var(--b) + 204px)}#touch.code #r3 [data-a=strat]{font-size:0;background:#7a2c1c}#touch.code #r3 [data-a=strat]::after{content:"CANCEL";font-size:13px}#touch.flip #code{left:auto;right:calc(var(--e) - 6px)}
 #touch.flip #move,#touch.flip #r3,#touch.flip #r4{left:auto;right:var(--e)}#touch.flip #aim,#touch.flip #r1{right:auto;left:var(--l)}#touch.flip #r2{right:auto;left:calc(var(--l) + 144px)}
 @media(orientation:portrait) and (pointer:coarse){#stage{place-items:start center;padding-top:24vh}#stage::before{content:"Turn your device sideways to play";position:absolute;top:14vh;width:100%;text-align:center;color:#f2c23a;font:700 21px system-ui,sans-serif}}
 </style>
@@ -34,6 +37,7 @@ canvas{display:block;width:min(100vw,177.778vh);width:min(100dvw,177.778dvh);asp
 <div id="stage"><canvas id="game" tabindex="0" role="application" aria-label="Behind Enemy Lines, a side-scrolling action game"></canvas></div>
 <div id="touch" hidden>
   <div class="stick" id="move"><i></i></div><div class="stick" id="aim"><i></i></div>
+  <div id="code" role="group" aria-label="Stratagem code"><button data-a="up" aria-label="Up"></button><button data-a="left" aria-label="Left"></button><button data-a="right" aria-label="Right"></button><button data-a="down" aria-label="Down"></button></div>
   <div class="row" id="r1"><button data-a="use">USE</button><button data-a="dive">DIVE</button><button data-a="jump">JUMP</button></div>
   <div class="row" id="r2"><button data-a="grenade">NADE</button><button data-a="reload">RLD</button><button data-a="swap">SWAP</button></div>
   <div class="row" id="r3"><button data-a="strat">STRAT</button><button data-a="stim">STIM</button></div>

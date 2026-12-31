@@ -61,7 +61,7 @@ const DIRS = { left: 1, right: 1, up: 1, down: 1 };
 const MENU_KEYS = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], ok: ['Enter', 'Space', 'NumpadEnter'], back: ['Escape', 'Backspace'] };
 const Input = {
   keys: new Set(), fresh: new Set(), padDown: new Set(), padFresh: new Set(), mute: new Set(), held: {}, tapped: {}, touch: {}, queue: new Set(), mouse: { x: W / 2, y: H / 2, seen: false },
-  padAim: null, touchAim: null, device: 'keys', padKind: 'xbox', padIndex: null, ctx: 'menu',
+  padAim: null, touchAim: null, throwAim: null, device: 'keys', padKind: 'xbox', padIndex: null, ctx: 'menu',
   tap(a) { return !!this.tapped[a]; }, down(a) { return !!this.held[a]; }, press(a) { this.queue.add(a); },
   mouseAim() { return this.device === 'keys' && this.mouse.seen && settings.keyAim !== 'auto'; },
   context: () => panel() || Scene.id || game.state !== 'play' || game.map ? 'menu' : game.strat.open ? 'code' : 'play',
@@ -87,10 +87,10 @@ const Input = {
       if (ctx === 'code') { for (const [a, k, i] of [['up', 'ArrowUp', 12], ['down', 'ArrowDown', 13], ['left', 'ArrowLeft', 14], ['right', 'ArrowRight', 15]]) add(a, k, 'B' + i); for (const a in Binds.pad) add(a, ...Binds.pad[a].filter(t => !['B12', 'B13', 'B14', 'B15'].includes(t))); } // the D-pad enters codes here, and is free for shortcuts the rest of the time
       else for (const a in Binds.pad) add(a, ...Binds.pad[a]); if (!Object.values(Binds.kb).flat().includes('Enter')) add('ok', 'Enter');
     }
-    const names = new Set([...Object.keys(set), ...Object.keys(this.held)]); for (const a of names) { const l = set[a] || [], live = t => (this.keys.has(t) || this.padDown.has(t)) && !this.mute.has(t); const now = l.some(live) || !!this.touch[a] || (a === 'fire' && !!this.touchAim?.fire); this.tapped[a] = l.some(t => (this.fresh.has(t) || this.padFresh.has(t)) && !(this.mute.has(t) && !this.fresh.has(t))) || this.queue.has(a) || (a === 'fire' && now && !this.held[a] && !!this.touchAim?.fire); this.held[a] = now; }
+    const names = new Set([...Object.keys(set), ...Object.keys(this.held), ...Object.keys(this.touch)]); for (const a of names) { const l = set[a] || [], live = t => (this.keys.has(t) || this.padDown.has(t)) && !this.mute.has(t); const now = l.some(live) || !!this.touch[a] || (a === 'fire' && !!this.touchAim?.fire); this.tapped[a] = l.some(t => (this.fresh.has(t) || this.padFresh.has(t)) && !(this.mute.has(t) && !this.fresh.has(t))) || this.queue.has(a) || (!!this.touch[a] && !this.held[a]) || (a === 'fire' && now && !this.held[a] && !!this.touchAim?.fire); this.held[a] = now; }
     for (const a of this.queue) this.tapped[a] = true; this.queue.clear(); this.fresh.clear();
   },
-  resets: [], clear() { this.keys.clear(); this.fresh.clear(); this.queue.clear(); this.resets.forEach(f => f()); this.touch = {}; this.touchAim = null; },
+  resets: [], clear() { this.keys.clear(); this.fresh.clear(); this.queue.clear(); this.resets.forEach(f => f()); this.touch = {}; this.touchAim = null; this.throwAim = null; },
   rumble(strong, weak, ms) { if (!settings.rumble || this.device !== 'pad') return; try { this.padObj?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {}); } catch (e) { /* not supported */ } }
 };
 // Gentle help for sticks and keys: bends aim toward a visible enemy that is already nearly lined up.

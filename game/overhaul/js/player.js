@@ -27,7 +27,7 @@ function updatePlayer(p, dt) {
   if (p.dead > 0) { p.vx = damp(p.vx, 0, 3, dt); p.vy = Math.min(700, p.vy + MOVE.grav * dt); w.move(p, dt, { noStep: true }); p.stance = 2; p.h = 15; heroPose(p, dt); return; }
   // --- aiming
   const mz = heroSolve(p).sh, ox = p.x + mz[0] * p.face, oy = p.y + mz[1];
-  const stick = I.device === 'pad' ? I.padAim : I.device === 'touch' && I.touchAim ? I.touchAim.a : null;
+  const stick = I.device === 'pad' ? I.padAim : I.device === 'touch' && (I.touchAim || I.throwAim !== null) ? I.touchAim?.a ?? I.throwAim : null;
   if (stick !== null) p.aim = (settings.assist && !p.ball && assistAim(ox, oy, stick, .17, .65)) || stick;
   else if (I.mouseAim()) p.aim = Math.atan2(I.mouse.y + cam.y - oy, I.mouse.x + cam.x - ox);
   else { const f = p.face > 0 ? 0 : Math.PI, lift = p.ball ? .6 : I.down('up') && !p.ladder ? .8 : 0, to = (!lift && (settings.assist || I.device === 'keys') && assistAim(ox, oy, f, 1.1, 1)) || (p.face > 0 ? -lift : Math.PI + lift); p.aim += angDiff(to, p.aim) * (1 - Math.exp(-14 * dt)); }
@@ -95,7 +95,7 @@ function updatePlayer(p, dt) {
     if (I.tap('stim')) useStim(p);
     if (I.tap('grenade') && p.stimT <= 0) { if (p.nades > 0) { p.nades--; throwGrenade(p); } else game.toast('NO GRENADES'); }
     if (I.tap('reload') && !p.ball) startReload(p);
-    if (p.ball) { if (I.tap('fire')) throwBall(p); }
+    if (p.ball) { if (I.device === 'touch' ? I.throwAim !== null : I.tap('fire')) throwBall(p); I.throwAim = null; }
     else if (firing && p.cd <= 0 && p.reload <= 0 && p.stimT <= 0 && (gun.auto || I.tap('fire'))) {
       if (p.ammo[key] > 0) fireGun(p, gun, key); else if (!startReload(p)) { p.cd = .25; Snd.play('empty'); }
     }

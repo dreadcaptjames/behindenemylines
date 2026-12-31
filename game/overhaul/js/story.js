@@ -16,7 +16,7 @@ function inFight() { const p = game.p; if (game.boss || game.event) return true;
 function logLine(r) { if (r.who === 'record') return; if (!game.heard.some(h => h.text === r.text)) game.heard.push({ who: r.who, name: r.name, text: r.text, act: game.act }); }
 const readTime = r => 2.3 + r.text.length * .06;
 function updateRadio(dt) {
-  game.lull = inFight() ? 0 : (game.lull || 0) + dt; const r = game.radio[0]; if (!r || game.p.dead > 0) return;
+  game.lull = inFight() ? 0 : (game.lull || 0) + dt; const r = game.radio[0]; if (!r || game.p.dead > 0 || (game.strat.open && Input.device === 'touch')) return;
   if (r.t === undefined) { if (!r.now && game.lull < 1.1) return; r.t = 0; Snd.play('radio'); logLine(r); }
   r.t += dt; if (r.t > readTime(r) || (Input.tap('ok') && r.t > .25)) game.radio.shift();
 }
