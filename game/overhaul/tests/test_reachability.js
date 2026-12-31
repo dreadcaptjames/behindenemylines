@@ -25,7 +25,7 @@ function traps(r) { const checks = game.world.ents.filter(e => e[1] === 'check')
 const go = (act, from, o) => { g.run(`globalThis.RES = explore(${act}, ${JSON.stringify(from)}, ${JSON.stringify({ gates: [], ...o })})`); return (x, y) => g.run(`RES.near(${x},${y})`); };
 const noTraps = n => assert.equal(g.run("traps(RES).join(' ')"), '', 'trapped: ' + n), yes = (at, l) => { for (const [x, y, n] of l) assert(at(x, y), 'should reach ' + n); }, no = (at, l) => { for (const [x, y, n] of l) assert(!at(x, y), 'should NOT reach ' + n); };
 // Every pickup, record, terminal and lift must be reachable once everything is open.
-const all = (at, act) => { for (const [t, x, y, id] of g.run(`game.world.ents.filter(e => e[0] === 'p' && !['gate', 'barrel', 'mast', 'wreck'].includes(e[1])).map(e => [e[1], (e[2] - 8) / T, e[3] / T, e[4]?.id])`)) assert(at(x, y), `act ${act}: ${t} ${id ?? ''} at ${x},${y} unreachable`); };
+const all = (at, act) => { for (const [t, x, y, id] of g.run(`game.world.ents.filter(e => e[0] === 'p' && !['gate', 'barrel', 'mast', 'wreck', 'ilse'].includes(e[1])).map(e => [e[1], (e[2] - 8) / T, e[3] / T, e[4]?.id])`)) assert(at(x, y), `act ${act}: ${t} ${id ?? ''} at ${x},${y} unreachable`); };
 const RUNS = {
   1() {
     const S = [13, 44]; let at = go(1, S, {}); yes(at, [[66, 27, 'roof transmitter'], [111, 26, 'jump jets']]); no(at, [[153, 9, 'relay without jets'], [170, 44, 'past the gate'], [80, 57, 'archive']]); noTraps('on foot');
@@ -35,16 +35,17 @@ const RUNS = {
   2() {
     const S = [10, 26]; let at = go(2, S, { jet: true }); yes(at, [[25, 26, 'uplink']]); no(at, [[47, 26, 'intake']]); noTraps('arrival');
     at = go(2, S, { jet: true, flags: { bore: 1 } }); yes(at, [[108, 22, 'EMS'], [102, 38, 'junction Alpha'], [92, 31, 'plasma gun']]); no(at, [[146, 38, 'junction Beta'], [35, 16, 'vitality'], [155, 38, 'reactor']]); noTraps('before EMS');
-    at = go(2, S, { jet: true, flags: { bore: 1, ev_cells: 1 }, gates: ['ion4'] }); yes(at, [[146, 38, 'junction Beta']]); no(at, [[155, 38, 'reactor']]); noTraps('after EMS');
-    at = go(2, S, { jet: true, flags: { bore: 1, ev_cells: 1, power: 1 }, gates: ['ion2', 'ion3', 'ion4'] }); yes(at, [[151, 82, 'magnetic grips'], [195, 82, 'chimney foot']]); no(at, [[220, 56, 'reactor heart without grips']]); noTraps('reactor');
-    at = go(2, S, { jet: true, grip: true, flags: { bore: 1, ev_cells: 1, power: 1 }, gates: ['ion2', 'ion3', 'ion4'] }); all(at, 2); noTraps('all open');
+    at = go(2, S, { jet: true, flags: { bore: 1, ev_cells: 1, sc_cells: 1 }, gates: ['ion4'] }); yes(at, [[146, 38, 'junction Beta']]); no(at, [[155, 38, 'reactor']]); noTraps('after EMS');
+    at = go(2, S, { jet: true, flags: { bore: 1, ev_cells: 1, sc_cells: 1, power: 1 }, gates: ['ion2', 'ion3', 'ion4'] }); yes(at, [[151, 82, 'magnetic grips'], [195, 82, 'chimney foot']]); no(at, [[220, 56, 'reactor heart without grips']]); noTraps('reactor');
+    at = go(2, S, { jet: true, grip: true, flags: { bore: 1, ev_cells: 1, sc_cells: 1, power: 1 }, gates: ['ion2', 'ion3', 'ion4'] }); all(at, 2); noTraps('all open');
   },
   3() {
     const S = [11, 29], K = { jet: true, grip: true }; let at = go(3, S, K); yes(at, [[62, 29, 'freight node']]); no(at, [[74, 29, 'platform']]); noTraps('arrival');
     at = go(3, S, { ...K, dry: true, flags: { freight: 1, ev_train: 1 } }); yes(at, [[191, 29, 'Pump Alpha dry'], [120, 18, 'Pump Beta dry']]); no(at, [[176, 52, 'conversion works']]); at = go(3, S, { ...K, flags: { freight: 1, ev_train: 1 } }); noTraps('in the water');
-    at = go(3, S, { ...K, flags: { freight: 1, ev_train: 1, pumps: 1 } }); yes(at, [[249, 35, 'shelter comms']]); no(at, [[279, 52, 'quarantine line']]); noTraps('drained');
-    at = go(3, S, { ...K, flags: { freight: 1, ev_train: 1, pumps: 1, shelter: 1 } }); yes(at, [[279, 52, 'Overseer arena']]); no(at, [[316, 52, 'refuge early']]);
-    at = go(3, S, { ...K, flags: { freight: 1, ev_train: 1, pumps: 1, shelter: 1, overseer: 1 }, gates: ['ion5'] }); all(at, 3); noTraps('all open');
+    at = go(3, S, { ...K, flags: { freight: 1, ev_train: 1, pumps: 1 } }); yes(at, [[222, 52, 'recording booth']]); no(at, [[249, 35, 'shelter comms before the booth scene']]); noTraps('at the booth');
+    at = go(3, S, { ...K, flags: { freight: 1, ev_train: 1, pumps: 1, sc_booth: 1 } }); yes(at, [[249, 35, 'shelter comms']]); no(at, [[279, 52, 'quarantine line']]); noTraps('drained');
+    at = go(3, S, { ...K, flags: { freight: 1, ev_train: 1, pumps: 1, sc_booth: 1, shelter: 1 } }); yes(at, [[279, 52, 'Overseer arena']]); no(at, [[316, 52, 'refuge early']]);
+    at = go(3, S, { ...K, flags: { freight: 1, ev_train: 1, pumps: 1, sc_booth: 1, shelter: 1, overseer: 1 }, gates: ['ion5'] }); all(at, 3); noTraps('all open');
   }
 };
 for (const n of process.argv[2] ? [process.argv[2]] : [1, 2, 3]) { RUNS[n](); console.log(`PASS: act ${n} can be completed, gates hold, everything is reachable, nothing traps the player`); }

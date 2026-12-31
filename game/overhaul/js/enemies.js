@@ -79,7 +79,7 @@ function drawShip(g, s) {
 // ---------------------------------------------------------------- Warden
 // Pattern: face it down, dodge, then get behind while it is slow to turn.
 function updateWarden(e, dt) {
-  const p = game.p, w = game.world, dx = p.x - e.x, dist = Math.abs(dx), rage = e.hp < e.max * .5; if (rage && !e.rage) { e.rage = true; e.stag = 1.3; e.act = 'idle'; explodeFx(e.x, e.y - 90, 50); say([['warden', 'WARDEN', 'Core breach detected. Restraint protocols released.']]); }
+  const p = game.p, w = game.world, dx = p.x - e.x, dist = Math.abs(dx), rage = e.hp < e.max * .5; if (rage && !e.rage) { e.rage = true; e.stag = 1.3; e.act = 'idle'; explodeFx(e.x, e.y - 90, 50); say([['warden', 'WARDEN', 'Core breach detected. Restraint protocols released.']], true); }
   for (const [f, u] of [[.7, ['trooper', 'trooper']], [.36, ['berserker', 'trooper']]]) if (e.hp < e.max * f && !(e.calls ||= {})[f]) { e.calls[f] = true; dropship(clamp(p.x, e.l + 90, e.r - 90), u); }
   e.raise = damp(e.raise || 0, e.act === 'slam' && e.actT > 0 ? 1 : 0, e.act === 'slam' ? 8 : 5, dt); e.slam = damp(e.slam || 0, e.act === 'slam' && e.actT <= 0 ? 1 : 0, 26, dt); e.crouch = damp(e.crouch || 0, e.stag > 0 ? .8 : e.act === 'charge' && e.wind > 0 ? .6 : 0, 8, dt); e.lean = damp(e.lean || 0, e.act === 'charge' ? .3 : e.stag > 0 ? .25 : 0, 7, dt);
   let want = 0; const spd = rage ? 1.3 : 1;

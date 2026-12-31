@@ -18,7 +18,7 @@ const Mobile = {
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); saveGame(); Snd.ctx?.suspend?.().catch?.(() => {}); } else { last = performance.now(); Snd.ctx?.resume?.().catch?.(() => {}); this.awake(); } });
     addEventListener('pagehide', () => { this.pause(); saveGame(); });
     const turned = () => { const p = innerHeight > innerWidth; if (p !== this.portrait) { this.portrait = p; if (this.touch) this.pause(); } }; this.portrait = innerHeight > innerWidth; addEventListener('resize', turned); addEventListener('orientationchange', turned);
-    addEventListener('popstate', () => { this.guarded = false; if (Controls.open) Controls.close(); else if (game.map) game.map = false; else if (!this.pause()) return; this.guard(); }); // back closes or pauses first, and leaves only from a menu
+    addEventListener('popstate', () => { this.guarded = false; if (panel()) panel().close(); else if (game.map) game.map = false; else if (!this.pause()) return; this.guard(); }); // back closes or pauses first, and leaves only from a menu
   },
   guard() { if (!this.touch || this.guarded) return; try { history.pushState({ bel: 1 }, ''); this.guarded = true; } catch (e) { /* not allowed in some embeds */ } },
   async awake() { // stop the screen dimming when only the sticks are held

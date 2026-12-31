@@ -1,3 +1,13 @@
+# v2.1.0
+
+- The story now runs through the main path: three quiet scenes, one per act, and a full ending.
+- Project Silence has a motive, hinted at from the first radio call.
+- Mission Control and the captain of the SES Judgment of Dawn are separate characters with their own portraits. New characters: Ilse and Nell Marren.
+- Story messages wait for a lull in the fighting and survive deaths, lifts and reloads.
+- New mission log in the pause menu for rereading every transmission and record.
+
+---
+
 # v2.0.3
 
 - Reworked the Helldiver to read clearly as standard-issue armor: winged skull shoulder, helmet crest and brow, breathing mask, yellow trim and a yellow-hemmed cape. The radio portrait, shelter drawing and icon match.

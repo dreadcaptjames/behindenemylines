@@ -6,7 +6,7 @@ function bossFalls(e, flag) { game.flags[flag] = true; game.boss = null; Music.c
 BOSSES.warden = {
   name: 'AUTOMATON WARDEN', update: updateWarden, zones: wardenZones, draw: (g, e, y, o) => drawActor(g, e.x, y, e.face, 256, q => drawWarden(q, e), o),
   ems(e) { e.stag = 2.6; e.act = 'idle'; e.wind = 0; e.shotsLeft = 0; },
-  down(e) { bossFalls(e, 'warden'); game.check = { id: 4, x: 230 * T, y: 44 * T }; say([['command', 'MISSION CONTROL', 'Warden neutralized. Outstanding. Hold for extraction.'], ['command', 'MISSION CONTROL', 'Correction. The jamming is still active, and it is coming from underneath you.'], ['helldiver', 'HELLDIVER', 'There is a lift down here. It is not on any map.']]); saveGame(); }
+  down(e) { bossFalls(e, 'warden'); game.check = { id: 4, x: 230 * T, y: 44 * T }; say([['control', 'MISSION CONTROL', 'Warden neutralized. That concludes your mission. Hold for extraction.'], ['command', 'SES JUDGMENT OF DAWN', 'Wait. Something is answering the relay, and it is coming from underneath you.'], ['helldiver', 'HELLDIVER', 'There is a lift here. It is not on any map.']]); saveGame(); }
 };
 
 // ---------------------------------------------------------------- Reactor Sentinel (Act II)
@@ -21,7 +21,7 @@ BOSSES.sentinel = {
     const p = game.p, w = game.world, dx = p.x - e.x, rage = e.hp < e.max * .5, spd = rage ? 1.35 : 1; e.pyl ??= [];
     if (!e.init) { e.init = true; e.ion = 1; this.raise(e); }
     if (e.ion > 0) { if (e.pyl.every(q => q.dead)) this.drop(e, 11); } else if ((e.off -= dt) <= 0) { e.ion = 1; this.raise(e); Snd.play('charge', 1, e.x); }
-    if (rage && !e.rage) { e.rage = true; e.stag = 1; for (const s of [-90, 90]) spawn('drone', e.x + s, e.y - 150, { alert: 9, spotted: true }); say([['sentinel', 'SENTINEL', 'Coolant loss accepted. Purging the chamber.']]); }
+    if (rage && !e.rage) { e.rage = true; e.stag = 1; for (const s of [-90, 90]) spawn('drone', e.x + s, e.y - 150, { alert: 9, spotted: true }); say([['sentinel', 'SENTINEL', 'Coolant loss accepted. Purging the chamber.']], true); }
     e.crouch = damp(e.crouch || 0, e.stag > 0 ? 1 : e.act === 'leap' && e.wind > 0 ? .9 : 0, 8, dt); let want = 0; Light.add(e.x + 26 * e.face, e.y - 44, 110, '255,110,220', .8);
     if (e.stag > 0) { if (Math.random() < .3) FX.sparks(e.x + rand(-40, 40), e.y - rand(20, 70), 2, -1.5, 160); }
     else if (!e.act || e.act === 'idle') { if (Math.sign(dx) !== e.face) { e.turn = (e.turn || 0) + dt; if (e.turn > .6) { e.face *= -1; e.turn = 0; } } want = Math.abs(dx) > 130 ? e.face * 42 * spd : 0; e.actT = (e.actT ?? 1.2) - dt * spd; if (e.actT <= 0) { let a = pick(['mortar', 'beam', 'leap']); if (a === e.lastAct) a = pick(['mortar', 'beam', 'leap']); e.lastAct = e.act = a; e.wind = (a === 'beam' ? .95 : .7) / spd; e.n = rage ? 7 : 5; e.actT = 1.15; e.low = Math.random() < .5; e.face = Math.sign(dx) || 1; Snd.play('charge', .8, e.x); } }
@@ -39,7 +39,7 @@ BOSSES.sentinel = {
     if (e.ion > 0) { g.save(); g.globalCompositeOperation = 'lighter'; const q = g.createRadialGradient(e.x, e.y + j.h[1], 30, e.x, e.y + j.h[1], 62); q.addColorStop(0, 'rgba(90,170,255,0)'); q.addColorStop(.85, 'rgba(110,190,255,.22)'); q.addColorStop(1, 'rgba(200,235,255,.7)'); g.fillStyle = q; g.beginPath(); g.arc(e.x, e.y + j.h[1], 62, 0, 7); g.fill(); g.restore(); }
     if ((e.act === 'beam') && (e.wind > 0 || e.beam)) { const by = e.floor - (e.low ? 11 : 37), a = e.x + 42 * e.face, b = e.face > 0 ? e.r : e.l; g.save(); g.globalCompositeOperation = 'lighter'; if (e.beam) { for (const [h, c] of [[15, 'rgba(255,70,215,.35)'], [8, 'rgba(255,130,235,.8)'], [3, '#fff']]) { g.fillStyle = c; g.fillRect(Math.min(a, b), by - h / 2 + rand(-1, 1), Math.abs(b - a), h); } } else { g.fillStyle = `rgba(255,90,215,${.25 + .3 * Math.random()})`; g.fillRect(Math.min(a, b), by, Math.abs(b - a), 1.5); } g.restore(); }
   },
-  down(e) { bossFalls(e, 'sentinel'); game.check = { id: 9, x: 220 * T, y: e.floor }; say([['command', 'MISSION CONTROL', 'Reactor guardian destroyed. The jamming has stopped. Come home, Helldiver.'], ['unknown', 'UNKNOWN TRANSMISSION', 'If you can hear this, we are still here. Please do not trust the extraction order.'], ['helldiver', 'HELLDIVER', 'Command, say again. You are breaking up.']]); saveGame(); }
+  down(e) { bossFalls(e, 'sentinel'); game.check = { id: 9, x: 220 * T, y: e.floor }; say([['control', 'MISSION CONTROL', 'That is enough, Helldiver. You are damaging Super Earth property. Come home.'], ['unknown', 'UNKNOWN TRANSMISSION', 'If you can hear this, we are still here. Please do not trust the extraction order.'], ['command', 'SES JUDGMENT OF DAWN', 'We heard them too. Control wants you back. I would rather you kept going.']]); saveGame(); }
 };
 function drawPylon(g, e) { const C = BC, p = .6 + .4 * Math.sin(game.t * 9 + e.x); poly(g, C.d, -11, 0, -7, -8, 7, -8, 11, 0); box(g, C.m, -5, -30, 10, 23); box(g, C.l, -5, -30, 3, 23); for (let k = 0; k < 4; k++) box(g, `rgba(120,205,255,${p})`, -5, -12 - k * 5, 10, 2); g.fillStyle = C.d; g.beginPath(); g.arc(0, -36, 8, 0, 7); g.fill(); g.fillStyle = `rgba(190,232,255,${p})`; g.beginPath(); g.arc(0, -36, 5, 0, 7); g.fill(); }
 
@@ -51,7 +51,7 @@ BOSSES.overseer = {
   ems(e) { if (e.act !== 'down') { e.act = 'fall'; e.wind = 0; e.beam = 0; e.vy = 0; game.toast('OVERSEER DISABLED // HIT THE CORE'); } e.hold = 4; },
   update(e, dt) {
     const p = game.p, rage = e.hp < e.max * .5, spd = rage ? 1.3 : 1, home = e.home[1], low = e.floor - 36; e.face = 1;
-    if (rage && !e.rage) { e.rage = true; say([['command', 'MISSION CONTROL // UNAUTHORIZED', 'Helldiver, stand down. That machine is Super Earth property. The shelter was never your concern.']]); this.minions(e, ['husk', 'husk', 'crawler']); }
+    if (rage && !e.rage) { e.rage = true; say([['control', 'MISSION CONTROL', 'Stand down. That machine is Super Earth property, and so is everyone behind that door.']], true); this.minions(e, ['husk', 'husk', 'crawler']); }
     e.open = damp(e.open || 0, e.act === 'down' ? 1 : 0, 9, dt); e.stag = 0; aimAt(e, dt, 7); if (p.x < e.x) e.aimL = Math.atan2(p.y - 20 - e.y, p.x - e.x); else e.aimL = Math.atan2(p.y - 20 - e.y, p.x - e.x);
     const go = (x, v) => { const o = e.x; e.x = clamp(e.x + clamp(x - e.x, -v * dt, v * dt), e.l + 50, e.r - 50); e.vx = (e.x - o) / Math.max(dt, .001); }; Light.add(e.x, e.y + 14, 120, '255,205,90', .8);
     if (!['down', 'fall'].includes(e.act)) e.y = damp(e.y, home, 3, dt);
@@ -73,7 +73,7 @@ BOSSES.overseer = {
       if (op < .5) { a.fillStyle = '#0d0c08'; a.beginPath(); a.arc(0, 16, 11, 0, 7); a.fill(); a.fillStyle = e.wind > 0 ? '#fff' : '#ff5a3a'; a.beginPath(); a.arc(Math.cos(e.aimL || 0) * 3, 16 + Math.sin(e.aimL || 0) * 3, 6, 0, 7); a.fill(); } }, o);
     if (e.act === 'beam' && Math.abs(e.x - (e.dir > 0 ? e.r - 52 : e.l + 52)) < 5 || e.beam) { g.save(); g.globalCompositeOperation = 'lighter'; if (e.beam) for (const [w, c] of [[24, 'rgba(255,170,50,.35)'], [13, 'rgba(255,215,110,.85)'], [5, '#fff']]) { g.fillStyle = c; g.fillRect(X - w / 2 + rand(-1, 1), e.y + 24, w, e.floor - e.y - 24); } else { g.fillStyle = 'rgba(255,190,80,.5)'; g.fillRect(X - 1, e.y + 24, 2, e.floor - e.y - 24); } g.restore(); }
   },
-  down(e) { bossFalls(e, 'overseer'); game.check = { id: 9, x: 296 * T, y: e.floor }; say([['command', 'MISSION CONTROL // UNAUTHORIZED', 'Your orders are to destroy the records and withdraw. Disengage from the shelter immediately.'], ['helldiver', 'HELLDIVER // OPEN CHANNEL', 'Negative. These people are the mission. I am sending everything I found to every destroyer in range.'], ['survivor', 'SHELTER TWELVE', 'We heard it fall. Is that really you out there?']]); saveGame(); }
+  down(e) { bossFalls(e, 'overseer'); game.check = { id: 9, x: 296 * T, y: e.floor }; say([['control', 'MISSION CONTROL', 'Destroy the records and withdraw. That is your last order.'], ['helldiver', 'HELLDIVER', 'Negative. These people are the mission.'], ['survivor', 'SHELTER TWELVE', 'We heard it fall. Is that really you out there?']]); saveGame(); }
 };
 
 // ---------------------------------------------------------------- crawlers and husks
@@ -102,7 +102,7 @@ function drawHazards(g, t) {
 }
 function updateEvents(dt) { // lock the doors, send waves, open up when they are gone
   const p = game.p; for (const v of game.world.events || []) {
-    if (game.flags['ev_' + v.id]) continue; if (!v.on) { if (p.dead <= 0 && p.x > v.x0 * T && p.x < v.x1 * T && p.y > v.y0 * T && p.y < v.y1 * T && (!v.need || game.flags[v.need])) { v.on = true; v.i = 0; v.t = v.delay ?? 1.4; game.event = v; for (const id of v.gates) setGate(game.props.find(q => q.id === id), false); Snd.play('siren'); cam.shake = 5; if (v.line) say(v.line); } continue; }
+    if (game.flags['ev_' + v.id]) continue; if (!v.on) { if (p.dead <= 0 && p.x > v.x0 * T && p.x < v.x1 * T && p.y > v.y0 * T && p.y < v.y1 * T && (!v.need || game.flags[v.need])) { v.on = true; v.i = 0; v.t = v.delay ?? 1.4; game.event = v; for (const id of v.gates) setGate(game.props.find(q => q.id === id), false); Snd.play('siren'); cam.shake = 5; if (v.line) say(v.line, true); } continue; }
     if (v.ride) { cam.shake = Math.max(cam.shake, .9); if (Math.random() < dt * 5) Snd.play('stomp', .35); } if (game.enemies.some(e => e.wave && !e.dead)) continue; v.t -= dt; if (v.t > 0) continue;
     if (v.i >= v.waves.length) { game.flags['ev_' + v.id] = true; v.on = false; game.event = null; for (const id of v.gates) setGate(game.props.find(q => q.id === id), true); Snd.play('ready'); if (v.done) say(v.done); saveGame(); continue; }
     const l = v.waves[v.i++]; v.t = 1.2; l.forEach((k, n) => { const x = lerp(v.x0 + 2, v.x1 - 2, (n + .5) / l.length + rand(-.04, .04)) * T, px = Math.abs(x - p.x) < 60 ? clamp(x + 120 * (x < p.x ? -1 : 1), v.x0 * T + 20, v.x1 * T - 20) : x, e = spawn(k, px, v.floor * T - (k === 'drone' ? 110 : v.high || 0), { alert: 9, spotted: true, lastX: p.x, wave: true }); FX.smoke(px, e.y - 20, 8, 40); FX.sparks(px, e.y - 20, 10, -1.5, 180, '#bfeaff'); }); Snd.play('door', .7);

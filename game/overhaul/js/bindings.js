@@ -64,7 +64,7 @@ const Input = {
   padAim: null, touchAim: null, device: 'keys', padKind: 'xbox', padIndex: null, ctx: 'menu',
   tap(a) { return !!this.tapped[a]; }, down(a) { return !!this.held[a]; }, press(a) { this.queue.add(a); },
   mouseAim() { return this.device === 'keys' && this.mouse.seen && settings.keyAim !== 'auto'; },
-  context: () => Controls.open || game.state !== 'play' || game.map ? 'menu' : game.strat.open ? 'code' : 'play',
+  context: () => panel() || Scene.id || game.state !== 'play' || game.map ? 'menu' : game.strat.open ? 'code' : 'play',
   readPad() {
     const pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected !== false), busy = p => p.buttons.some(b => b.pressed) || p.axes.some(a => Math.abs(a) > .5), pad = pads.find(busy) || pads.find(p => p.index === this.padIndex) || pads[0], now = new Set(); this.padAim = null; this.padObj = pad || null; // whichever controller was touched last is the one in use
     if (pad) {
@@ -81,7 +81,7 @@ const Input = {
     const ctx = this.context(), menu = ctx === 'menu'; if (menu !== (this.ctx === 'menu')) for (const t of [...this.keys, ...this.padDown]) if (!this.fresh.has(t)) this.mute.add(t); this.ctx = ctx; // a press that closed a menu must not also act in the game
     for (const t of this.mute) if (!this.keys.has(t) && !this.padDown.has(t)) this.mute.delete(t);
     const set = {}, add = (a, ...l) => { (set[a] ||= []).push(...l); };
-    if (menu) { for (const a in MENU_KEYS) add(a, ...MENU_KEYS[a]); for (const [a, i] of [['up', 12], ['down', 13], ['left', 14], ['right', 15], ['ok', 0], ['back', 1]]) add(a, 'B' + i); for (const a in DIRS) add(a, a); for (const a of ['map', 'pause']) add(a, ...Binds.kb[a].filter(k => !Object.values(MENU_KEYS).flat().includes(k)), ...Binds.pad[a]); add('pause', 'Escape', 'B9'); }
+    if (menu) { for (const a in MENU_KEYS) add(a, ...MENU_KEYS[a]); for (const [a, i] of [['up', 12], ['down', 13], ['left', 14], ['right', 15], ['ok', 0], ['back', 1]]) add(a, 'B' + i); for (const a in DIRS) add(a, a); if (Scene.id || game.state === 'epilogue') add('use', ...Binds.kb.use, ...Binds.pad.use); for (const a of ['map', 'pause']) add(a, ...Binds.kb[a].filter(k => !Object.values(MENU_KEYS).flat().includes(k)), ...Binds.pad[a]); add('pause', 'Escape', 'B9'); }
     else {
       for (const a in Binds.kb) add(a, ...Binds.kb[a]); for (const a in DIRS) add(a, a); add('pause', 'Escape', 'B9'); // these two always pause, whatever is rebound
       if (ctx === 'code') { for (const [a, k, i] of [['up', 'ArrowUp', 12], ['down', 'ArrowDown', 13], ['left', 'ArrowLeft', 14], ['right', 'ArrowRight', 15]]) add(a, k, 'B' + i); for (const a in Binds.pad) add(a, ...Binds.pad[a].filter(t => !['B12', 'B13', 'B14', 'B15'].includes(t))); } // the D-pad enters codes here, and is free for shortcuts the rest of the time

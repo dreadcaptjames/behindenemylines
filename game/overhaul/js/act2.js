@@ -1,13 +1,13 @@
 'use strict';
 // Act II, Blacksite Zero: intake, containment cells, the power wing and the reactor.
 Object.assign(LOGS, {
-  b1: ['BLACKSITE RECORD 05', 'Project Silence was never an Automaton operation. The order originated from human command.'],
+  b1: ['PROJECT SILENCE // SUMMARY', 'Obedient soldiers, commanded by radio. Fit them with captured Automaton parts, so that any witness will blame the enemy.'],
   b2: ['CONTAINMENT NOTES', 'Subjects keep their memories for about nine days. After that they follow the signal. Recommend we stop asking their names.'],
   b3: ['REACTOR AUDIT 06', 'Colony survivors were moved below ground. No extraction was authorized. Find them.'],
   b4: ['SURVIVOR TRACE 08', 'We heard you fight the machines above. Follow the power. The children are waiting.']
 });
 Object.assign(TERMS, {
-  bore: S => S(['command', 'SES JUDGMENT OF DAWN', 'We see you, Helldiver. Switching to bore rounds: your beacons will now work through solid rock.'], ['command', 'SES JUDGMENT OF DAWN', 'Eagle cannot follow you down there. Everything else can. What is this place?']),
+  bore: S => S(['command', 'SES JUDGMENT OF DAWN', 'We see you, Helldiver. Switching to bore rounds: your beacons will now work through solid rock.'], ['command', 'SES JUDGMENT OF DAWN', 'Eagle cannot follow you down there. Everything else can. What is this place?'], ['control', 'MISSION CONTROL', 'It is nothing that concerns a destroyer crew. Helldiver, return to the surface.']),
   pa: S => { if (game.flags.pb) game.flags.power = true; S(['technician', 'POWER JUNCTION ALPHA', game.flags.power ? 'Both circuits live. The reactor doors are open.' : 'One circuit restored. The reactor doors need both.']); },
   pb: S => { if (game.flags.pa) game.flags.power = true; S(['technician', 'POWER JUNCTION BETA', game.flags.power ? 'Both circuits live. The reactor doors are open.' : 'One circuit restored. The reactor doors need both.']); }
 });
@@ -31,8 +31,8 @@ function buildAct2() {
   // --- containment cells
   room(78, 17, 12, 5); w.lasers.push([82.5 * T, 17 * T, 22 * T, .5]); gate('c1', 87, 17, 2, 5, { start: 'open' }); Q('check', 80, 22, { id: 2 });
   room(90, 8, 36, 14); P(97, 17, 6); P(112, 17, 6); P(104, 13, 8); Q('ems', 108, 22); Q('log', 123, 22, { id: 'b2' }); Q('ammo', 94, 22); Q('stim', 108, 13); for (const x of [96, 106, 118]) lamp(x, 9, 180, x === 106);
-  room(120, 23, 3, 10); L(121, 23, 15); gate('c2', 120, 22, 3, 1, { open: 'ev_cells', msg: 'Lockdown in force' });
-  w.events = [{ id: 'cells', x0: 92, x1: 124, y0: 8, y1: 23, floor: 22, need: 'emp', gates: ['c1'], title: 'CONTAINMENT BREACH', waves: [['husk', 'husk', 'husk'], ['husk', 'trooper', 'husk', 'crawler', 'husk'], ['flamer', 'husk', 'sniper']], line: [['speaker', 'SITE ZERO', 'Containment failure. Subjects are loose. All staff to minimum safe distance.']], done: [['helldiver', 'HELLDIVER', 'Those were colonists. Command, what were you doing down here?'], ['command', 'MISSION CONTROL', 'That information is not relevant to your objective.']] }];
+  room(120, 23, 3, 10); L(121, 23, 15); gate('c2', 120, 22, 3, 1, { open: 'sc_cells', msg: 'Lockdown in force' });
+  w.events = [{ id: 'cells', x0: 92, x1: 124, y0: 8, y1: 23, floor: 22, need: 'emp', gates: ['c1'], title: 'CONTAINMENT BREACH', waves: [['husk', 'husk', 'husk'], ['husk', 'trooper', 'husk', 'crawler', 'husk'], ['flamer', 'husk', 'sniper']], line: [['speaker', 'SITE ZERO', 'Containment failure. Subjects are loose. All staff to minimum safe distance.']] }]; Q('ilse', 101, 22);
   // --- power wing
   room(78, 33, 10, 5); room(88, 26, 18, 12); P(90, 31, 5); Q('scorch', 92, 31); Q('term', 102, 38, { id: 'pa', label: 'POWER JUNCTION ALPHA' }); E('flamer', 97, 38, { beat: 40 }); E('turret', 104, 38); Q('barrel', 94, 38); Q('ammo', 85, 38); lamp(92, 27); lamp(101, 27, 135, true);
   room(106, 33, 28, 5); ion('ion3', 107, 33, 2, 5); ion('ion4', 131, 33, 2, 5); Q('check', 125, 38, { id: 3 }); E('crawler', 113, 38); E('trooper', 115, 38, { beat: 30 }); Q('ammo', 118, 38); lamp(114, 34, 100); lamp(127, 34, 100);
@@ -53,10 +53,10 @@ ACTS[2] = {
   deep: [['black', 0, 0, 78, 92], ['cells', 78, 0, 127, 24], ['power', 78, 24, 167, 45], ['react', 127, 0, 244, 92]],
   land: [{ id: 'shuttle', x: 54 * T, y: 11 * T, w: 300, h: 130 }, { id: 'cellwall', x: 92 * T, y: 9 * T + 8, w: 32 * T, h: 200 }, { id: 'rcore', x: 175 * T, y: 13 * T, w: 160, h: 69 * T }, { id: 'heart', x: 208 * T, y: 40 * T + 6, w: 310, h: 248 }],
   boss: { x0: 203, x1: 238, y0: 40, y1: 57, gate: 'arena2', arena: [196, 240], pylons: [204, 235], line: ['sentinel', 'SENTINEL', 'Unregistered operator detected. Purge all intruders.'] },
-  intro: [['helldiver', 'HELLDIVER', 'No Super Earth markings. No evacuation signs. This place is not on any map.'], ['command', 'MISSION CONTROL', 'Your signal is failing. Find an uplink before we lose you.']],
+  intro: [['helldiver', 'HELLDIVER', 'No Super Earth markings. No evacuation signs. But this is our equipment.'], ['command', 'SES JUDGMENT OF DAWN', 'Control has ordered us off this channel. I am having trouble hearing that order. Find an uplink before we lose you.']],
   hints: [[(p, F) => F.emp && !F.ev_cells, () => 'EMS strike: right, right, left, down. It stuns, and drops shields and ion barriers.'], [(p, F) => F.grip && p.x > 194 * T && p.y > 57 * T, () => 'Push into the wall while falling to cling, then jump. Repeat to climb.'], [(p, F) => !!game.boss, () => game.boss?.ion > 0 ? 'Its shield is fed by the two pylons. Destroy both, or use an EMS strike.' : ''], [(p, F) => p.x > 34 * T && p.x < 44 * T && p.y > 20 * T, () => 'Laser gates cycle. Wait for the gap, or dive through.']],
   area(x, y) { const i = x / T, j = y / T; return i < 44 ? 'DESCENT BAY' : i < 78 ? 'INTAKE HALL' : i < 127 && j < 24 ? 'CONTAINMENT CELLS' : i < 166 && j < 45 ? 'POWER WING' : i >= 196 && j < 57 ? 'REACTOR HEART' : i < 166 ? 'COOLANT WING' : 'REACTOR SHAFT'; },
-  objective() { const F = game.flags; if (!F.bore) return ['Bring the seismic uplink online', [25, 25]]; if (!F.emp) return ['Search the containment cells', [108, 21]]; if (!F.ev_cells) return ['Survive the breach', null]; if (!F.pa) return ['Restore power junction Alpha', [102, 37]]; if (!F.pb) return ['Drop the ion barrier and restore junction Beta', [146, 37]]; if (!F.grip) return ['Descend the reactor and search the coolant wing', [151, 81]]; if (!F.sentinel) return [game.boss ? 'Destroy the Sentinel' : 'Climb the chimney to the reactor heart', [198, 60]]; return ['Take the lift down to the freight tunnels', [237, 55]]; }
+  objective() { const F = game.flags; if (!F.bore) return ['Bring the seismic uplink online', [25, 25]]; if (!F.emp) return ['Search the containment cells', [108, 21]]; if (!F.ev_cells) return ['Survive the breach', null]; if (!F.sc_cells) return ['Someone in the cells is still alive', [101, 21]]; if (!F.pa) return ['Restore power junction Alpha', [102, 37]]; if (!F.pb) return ['Drop the ion barrier and restore junction Beta', [146, 37]]; if (!F.grip) return ['Descend the reactor and search the coolant wing', [151, 81]]; if (!F.sentinel) return [game.boss ? 'Destroy the Sentinel' : 'Climb the chimney to the reactor heart', [198, 60]]; return ['Take the lift down to the freight tunnels', [237, 55]]; }
 };
 // ---------------------------------------------------------------- landmarks
 LANDX.shuttle = { s(g, l) { // a recalled evacuation shuttle, hung up like a carcass

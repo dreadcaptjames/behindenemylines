@@ -129,7 +129,7 @@ const Sky = {
     // distant artillery lights the horizon
     const f = Math.sin(t * 1.3) * Math.sin(t * 3.7 + 1) * Math.sin(t * .6); if (f > .45) { const x = (hash(Math.floor(t * .7)) * W), q = g.createRadialGradient(x, 270, 4, x, 270, 150); q.addColorStop(0, `rgba(255,170,90,${(f - .45) * .8})`); q.addColorStop(1, 'rgba(255,120,50,0)'); g.fillStyle = q; g.fillRect(0, 100, W, H); }
     const dy = groundY - (cam.y + H);
-    const z = Air.zone(); g.save(); g.globalCompositeOperation = 'lighter';
+    if (game.dawn) return Epilogue.dawnSky(g); const z = Air.zone(); g.save(); g.globalCompositeOperation = 'lighter';
     if (z === 'relay' || z === 'hab') { const b = hash(Math.floor(t * 1.6)), on = b > .93 ? 1 - (t * 1.6 % 1) : 0; if (on > 0) { g.fillStyle = `rgba(150,190,240,${on * .22})`; g.fillRect(0, 0, W, H); g.strokeStyle = `rgba(210,230,255,${on})`; g.lineWidth = 1.5; g.beginPath(); let x = b * 7919 % W, y = 0; g.moveTo(x, y); while (y < 230) { x += (hash(y + b * 99) - .5) * 38; y += 17; g.lineTo(x, y); } g.stroke(); } } // storm
     else for (let k = 0; k < 3; k++) { const x = ((k * 310 + 90 - cam.x * .1) % 900 + 900) % 900 - 120, a = -1.57 + Math.sin(t * .22 + k * 2.1) * .55, q = g.createLinearGradient(x, 290, x + Math.cos(a) * 330, 290 + Math.sin(a) * 330); q.addColorStop(0, 'rgba(255,176,110,.26)'); q.addColorStop(1, 'rgba(255,176,110,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(x, 290); g.lineTo(x + Math.cos(a - .07) * 340, 290 + Math.sin(a - .07) * 340); g.lineTo(x + Math.cos(a + .07) * 340, 290 + Math.sin(a + .07) * 340); g.fill(); } // searchlights
     g.restore();
