@@ -108,6 +108,9 @@
     "deb": {
       "artifactName": "BehindEnemyLines-Linux.deb"
     },
-    "publish": null
+    "publish": null,
+    "toolsets": {
+      "appimage": "1.0.3"
+    }
   }
 }

@@ -41,10 +41,12 @@ async function smoke(w) {
   const web = w.webContents, errors = [], run = code => web.executeJavaScript(code, true), wait = ms => new Promise(r => setTimeout(r, ms)); setTimeout(() => finish({ ok: false, error: 'timed out', errors }), 60000).unref();
   web.on('console-message', e => { if (['error', 3].includes(e.level)) errors.push(e.message); }); await new Promise(r => web.once('did-finish-load', r)); await wait(800);
   const saved = await run(`!!store.get('save')`); if (saved) await run('loadGame()'); else await run('newGame(); game.god = true; game.p.stims = 3; saveGame()');
-  await run('Snd.init(); Music.init()'); w.focus(); web.sendInputEvent({ type: 'keyDown', keyCode: 'D' }); await wait(1500); web.sendInputEvent({ type: 'keyUp', keyCode: 'D' }); await wait(2500);
+  await run('Snd.init(); Music.init()'); w.focus(); web.sendInputEvent({ type: 'keyDown', keyCode: 'D' }); await wait(1500);
+  const from = await run('game.p.x'), t0 = Date.now(), g0 = await run('game.time'); while (Date.now() - t0 < 35000 && !(await run('game.time > 1.6 && Object.values(Music.tracks).every(t => t.a.readyState > 1)'))) await wait(250); // build machines without a graphics card run slowly, so wait for progress, not a fixed time
+  web.sendInputEvent({ type: 'keyUp', keyCode: 'D' }); await wait(600); const speed = +((await run('game.time') - g0) / ((Date.now() - t0) / 1000)).toFixed(2), gpu = app.getGPUFeatureStatus()['2d_canvas'];
   const r = await run(`({ state: game.state, seconds: +game.time.toFixed(1), walked: Math.round(game.p.x - game.check.x), audio: Snd.ctx && Snd.ctx.state, songs: Object.values(Music.tracks).filter(t => t.a.readyState > 1 && !t.a.error && t.a.seekable.length && t.a.seekable.end(0) > 100).length, desktop: !!window.desktop, quit: (game.state = 'title', menuItems().some(m => m[0] === 'Quit game')), gamepads: typeof navigator.getGamepads })`);
   const img = await web.capturePage(); fs.mkdirSync(SMOKE, { recursive: true }); fs.writeFileSync(path.join(SMOKE, 'screen.png'), img.toPNG()); w.webContents.session.flushStorageData(); await wait(300);
-  finish({ ok: !errors.length && r.state === 'play' && r.seconds > 1 && r.walked > 20 && r.songs === 3 && r.desktop && r.quit, resumed: saved, ...r, errors, packaged: app.isPackaged, platform: process.platform, arch: process.arch, version: app.getVersion() });
+  finish({ ok: !errors.length && r.state === 'play' && r.seconds > 1 && r.walked > 20 && from > 0 && r.songs === 3 && r.desktop && r.quit, resumed: saved, ...r, speed, gpu, errors, packaged: app.isPackaged, platform: process.platform, arch: process.arch, version: app.getVersion() });
 }
 
 if (!SMOKE && !app.requestSingleInstanceLock()) app.quit(); else {

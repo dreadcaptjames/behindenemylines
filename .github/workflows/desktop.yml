@@ -44,7 +44,7 @@ jobs:
           foreach ($run in @(@($exe.FullName, 'installed'), @($exe.FullName, 'installed'), @((Resolve-Path 'dist/BehindEnemyLines-Windows-Portable.exe').Path, 'portable'))) {
             $env:BEL_SMOKE = Join-Path $pwd "smoke/$($run[1])"
             Start-Process -Wait $run[0]
-            $r = Get-Content "$env:BEL_SMOKE/result.json" -Raw; Write-Output $r
+            $r = Get-Content "$env:BEL_SMOKE/result.json" -Raw; Write-Output ($r -replace '\s+', ' ')
             if (-not ($r | ConvertFrom-Json).ok) { throw "$($run[1]) failed" }
           }
       - name: Install and play (Mac)
