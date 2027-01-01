@@ -84,11 +84,11 @@ function updatePlayer(p, dt) {
   if (p.jetT > 0) { p.jetT -= dt; FX.jet(p.x - p.face * 9, p.y - 18); Light.add(p.x, p.y - 8, 90, '255,190,90', .9); }
   p.vy = Math.min(620, p.vy + MOVE.grav * dt * (p.vy > 0 ? 1.12 : 1)); const px = p.x, pg = p.ground; w.move(p, dt, { drop: p.drop > 0 }); p.wallSide = p.wall;
   if (p.ground && !pg && p.fall > 130) { p.land = clamp(p.fall / 620, .2, 1); Snd.play('land', p.land); FX.dust(p.x, p.y, Math.round(p.land * 9), 0); cam.shake = Math.max(cam.shake, p.land * 2.4); }
-  const dist = (p.x - px) * p.face; const old = p.phase; p.phase += dist / (p.stance === 2 ? 16 : 44);
+  const dist = (p.x - px) * p.face; const old = p.phase; p.phase += dist / (p.stance === 2 ? 16 : strideOf(Math.abs(p.vx))); p.push = damp(p.push || 0, clamp((p.vx - (p.lastVx || 0)) / dt / 1300, -1, 1) * p.face, 9, dt); p.lastVx = p.vx; p.shotAgo = (p.shotAgo ?? 9) + dt;
   if (p.ground && p.stance < 2 && Math.floor(p.phase * 2) !== Math.floor(old * 2) && Math.abs(p.vx) > 40) { Snd.play('step'); if (Math.abs(p.vx) > 120) FX.dust(p.x - p.face * 5, p.y, 2, -p.face); }
   if (p.y > w.h * T + 60) damagePlayer(999, 0);
   // --- weapons
-  const gun = curGun(p), key = p.guns[p.cur]; p.held = p.ball ? 'ball' : key; p.holster = damp(p.holster, strat || p.dive > .1 ? .55 : 0, 14, dt);
+  const gun = curGun(p), key = p.guns[p.cur]; p.held = p.ball ? 'ball' : key; const loose = !p.ball && p.reload <= 0 && p.ground && p.stance === 0 && !firing && p.shotAgo > (freeAim ? 1.1 : .5), sprint = clamp((Math.abs(p.vx) - 110) / 42, 0, 1); p.holster = damp(p.holster, strat || p.dive > .1 ? .55 : loose ? sprint * (freeAim ? .3 : .5) : 0, firing ? 30 : 9, dt); // the rifle drops to a carry when running and not shooting
   if (!strat) {
     for (const [a, i] of [['w1', 0], ['w2', 1], ['w3', 2], ['w4', 3]]) if (I.tap(a) && p.guns[i] && i !== p.cur) switchGun(p, i);
     if (I.tap('swap') && p.guns.length > 1) switchGun(p, (p.cur + 1) % p.guns.length);
@@ -112,7 +112,7 @@ function startReload(p) {
 }
 function useStim(p) { if (p.stimT > 0 || p.healT > 0) return; if (p.hp >= p.max) return game.toast('VITALS ALREADY AT FULL'); if (p.stims <= 0) return game.toast('NO STIMS'); p.stims--; p.stimT = .55; p.reload = 0; }
 function fireGun(p, gun, key) {
-  p.ammo[key]--; p.cd = gun.rate; const m = heroMuzzle(p), steady = p.stance === 2 ? .3 : p.stance === 1 ? .6 : 1, move = Math.abs(p.vx) > 40 ? 1.7 : 1, sp = (gun.spread + p.bloom * .05) * steady * move;
+  p.shotAgo = 0; p.holster = 0; p.ammo[key]--; p.cd = gun.rate; const m = heroMuzzle(p), steady = p.stance === 2 ? .3 : p.stance === 1 ? .6 : 1, move = Math.abs(p.vx) > 40 ? 1.7 : 1, sp = (gun.spread + p.bloom * .05) * steady * move;
   const s = heroSolve(p).sh; if (game.world.ray(p.x + s[0] * p.face, p.y + s[1], m.x, m.y)) { m.x = p.x + s[0] * p.face; m.y = p.y + s[1]; }
   for (let i = 0; i < gun.pellets; i++) { const a = p.aim + (gun.pellets > 1 ? rand(-gun.spread, gun.spread) : rand(-sp, sp)); game.shots.push({ x: m.x, y: m.y, vx: Math.cos(a) * gun.speed, vy: Math.sin(a) * gun.speed, team: 0, dmg: gun.dmg, pen: gun.pen, poise: gun.poise, life: gun.life || .9, rocket: gun.rocket, plasma: gun.plasma }); }
   p.bloom = Math.min(1.6, p.bloom + gun.kick * .45 * steady); p.recoil = Math.min(1.5, p.recoil + gun.kick); p.flash = .05; Input.rumble(gun.kick > 1 ? .5 : 0, Math.min(1, gun.kick * .4), 60); cam.shake = Math.max(cam.shake, gun.kick * 1.5); cam.kick = -p.face * gun.kick * 1.4;
@@ -127,16 +127,21 @@ function damagePlayer(n, from, o = {}) {
 }
 // The pose is a set of targets per state; easing between them is what sells the weight.
 function heroPose(p, dt) {
-  const s = p.pose, t = game.t, sp = Math.abs(p.vx), dir = Math.sign(p.vx) === p.face ? 1 : -1; let hx = 0, hy = -20.5 + Math.sin(t * 2.4) * .35, lean = .07, ff = [6, 0, 0], fb = [-5, 0, 0], k = 17, fk = 20;
+  const s = p.pose, t = game.t, sp = Math.abs(p.vx), dir = Math.sign(p.vx) === p.face ? 1 : -1; let hx = 0, hy = -21.4 + Math.sin(t * 1.9) * .3, lean = .05 + Math.sin(t * 1.9 - .6) * .012, twist = 0, moving = false, ff = [6, 0, 0], fb = [-5, 0, 0], k = 17, fk = 20;
+  if (p.ground && sp <= 12 && p.stance === 0) hx = Math.sin(t * .55) * .7; // weight drifts from one leg to the other
   if (p.dead > 0) { hy = -4; lean = -1.5; ff = [14, -1, 0]; fb = [17, 0, .4]; k = 9; }
-  else if (p.ladder) { const c = Math.sin(p.climbPhase) * 5; hx = -2; hy = -20; lean = .12; ff = [6, -6 - c, 0]; fb = [6, -6 + c, 0]; k = 26; }
+  else if (p.ladder) { const c = Math.sin(p.climbPhase), q = c * Math.abs(c) ** .35; hx = -2.4; hy = -19.6 - Math.abs(Math.cos(p.climbPhase)) * 1.4; lean = .1; twist = c * .8; ff = [6.4, -6 - q * 5.4, -.1 + Math.max(0, -q) * .35]; fb = [6.4, -6 + q * 5.4, -.1 + Math.max(0, q) * .35]; k = 24; fk = 30; }
   else if (p.dive > 0 && !p.ground) { const u = clamp((.62 - p.dive) / .5, 0, 1); hy = -10; lean = lerp(1.05, 1.62, u); ff = [-14, -6 + u * 4, 1]; fb = [-19, -11 + u * 7, 1.1]; k = 26; fk = 26; }
   else if (p.stance === 2) { const c = sp > 5 ? Math.sin(p.phase * Math.PI * 2) * 3 : 0; hx = -4; hy = -5; lean = 1.42 - clamp(-Math.sin(p.aim), 0, .7) * .35; ff = [-20 + c, 0, 1.2]; fb = [-23 - c, 0, 1.2]; k = 15; }
   else if (p.cling) { hy = -19; lean = -.12; hx = 1; ff = [8, -10, -.5]; fb = [7, -2, -.6]; k = 24; }
-  else if (!p.ground) { const v = p.vy; if (v < -60) { hy = -21; lean = .2; ff = [8, -11, .2]; fb = [-7, -3, .7]; } else if (v < 120) { hy = -21; lean = .14; ff = [8, -8, .1]; fb = [-5, -6, .5]; } else { hy = -22; lean = .02; ff = [7, -1, -.2]; fb = [-5, 1, .2]; } if (p.jetT > 0) { ff = [3, -4, .5]; fb = [-6, -2, .7]; lean = .26; } }
-  else if (sp > 12) { const r = clamp(sp / MOVE.run, .35, 1), len = 5 + 8.5 * r, a = stepFoot(p.phase, len, 3 + 7.5 * r), b = stepFoot(p.phase + .5, len, 3 + 7.5 * r); ff = a; fb = b; hy = (p.stance === 1 ? -13 : -20) + Math.abs(Math.cos(p.phase * Math.PI * 2)) * 2.1 * r - r; lean = (p.stance === 1 ? .42 : .08) + .2 * r * dir; hx = dir * r; fk = 45; }
+  else if (!p.ground) { const v = p.vy; const w = clamp(sp / 150, 0, 1) * (dir > 0 ? 1 : .4), fall = clamp((v + 200) / 420, 0, 1), up = Math.sin(t * 7) * .6 * fall; hy = -21.4; lean = lerp(.1 + .16 * w, .02, fall); twist = .8 * (1 - fall * .5); k = 13; fk = 12; ff = [lerp(6 + 3 * w, 7 + 2 * w, fall), lerp(-11, -1.5, fall) + up, lerp(.3, -.22, fall)]; fb = [lerp(-5 - 7 * w, -6 - 3 * w, fall), lerp(-6, -3.5, fall) - up, lerp(.95, .45, fall)]; // drive knee up, trailing leg long, then both reach for the ground
+    if (p.jetT > 0) { ff = [3, -4, .5]; fb = [-6, -2, .7]; lean = .26; } }
+  else if (sp > 10) { const low = p.stance === 1, g = gait(p.phase, sp, low); moving = true; ff = g.ff; fb = g.fb; twist = g.twist; hy = (low ? -14.4 : lerp(-21, -20.6, g.run)) + g.rise; hx = dir * (.6 * g.run + g.surge); lean = (low ? .4 : .04) + g.lean * dir; k = 30; }
   else if (p.stance === 1) { hy = -12.5; lean = .32; ff = [8, 0, 0]; fb = [-6, 0, .5]; }
-  if (p.land > 0 && p.ground && p.stance < 2) { hy += p.land * 8; lean += p.land * .25; } if (p.hurtT > 0 && p.dead <= 0) lean -= .3 * p.hurtT / .3; lean -= p.recoil * .035; if (p.stimT > 0) lean += .2;
+  if (p.land > 0 && p.ground && p.stance < 2) { hy += Math.sin(Math.min(1, p.land * 1.3) * Math.PI * .5) * 8 * p.land; lean += p.land * .28; } if (p.hurtT > 0 && p.dead <= 0) lean -= .3 * p.hurtT / .3; lean -= p.recoil * .035; if (p.stimT > 0) lean += .2;
+  if (p.ground && p.stance < 2 && p.dead <= 0) lean += (p.push || 0) * .17; // lean into a start, sit back into a stop
+  s.go = damp(s.go || 0, moving ? 1 : 0, moving ? 15 : 11, dt); if (moving) fk = lerp(18, 130, s.go); else if (p.ground && p.stance < 2 && !p.ladder && p.dead <= 0) for (const [f, o] of [[ff, s.ff], [fb, s.fb]]) { const d = Math.abs(f[0] - o[0]); if (d > 1.2) { f[1] = -Math.min(3.4, d * .5); f[2] = .22; } } // settle with a small step, never a slide
+  s.twist = damp(s.twist || 0, twist, 20, dt); s.head = damp(s.head ?? hy, hy, moving ? 7 : 14, dt);
   s.hx = damp(s.hx, hx, k, dt); s.hy = damp(s.hy, hy, k, dt); s.lean = damp(s.lean, lean, k, dt); s.climb = p.ladder ? 1 : 0;
   for (let i = 0; i < 3; i++) { s.ff[i] = damp(s.ff[i], ff[i], fk, dt); s.fb[i] = damp(s.fb[i], fb[i], fk, dt); }
   capeStep(p, dt, game.world.outdoors(p.x, p.y - 20) ? -1.1 - Math.sin(t * .8) * .9 : 0);

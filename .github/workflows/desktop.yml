@@ -68,7 +68,7 @@ jobs:
         if: always()
         with: { name: 'test-${{ matrix.name }}', path: 'desktop/smoke/*/[rs]*.*', if-no-files-found: ignore, retention-days: 7 }
       - uses: actions/upload-artifact@v5
-        with: { name: 'installer-${{ matrix.name }}', path: 'desktop/dist/BehindEnemyLines-*', if-no-files-found: error, retention-days: 14, compression-level: 0 }
+        with: { name: 'installer-${{ matrix.name }}', path: "desktop/dist/BehindEnemyLines-*\n!desktop/dist/*.blockmap", if-no-files-found: error, retention-days: 14, compression-level: 0 }
 
   release: # a new version number on main becomes a release, once all three systems have passed
     if: github.ref == 'refs/heads/main'

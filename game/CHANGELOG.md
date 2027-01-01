@@ -1,3 +1,11 @@
+# v2.2.1
+
+- The Helldiver walks and runs like a person: feet plant and roll from heel to toe, legs straighten and push off, heels kick up, and the stride is half as fast and twice as long.
+- The body follows: he leans into a run, turns at the hips and shoulders, lowers the rifle to a carry when not shooting, and settles with a small step when he stops.
+- Smoother jumping, crouch-walking and ladder climbing.
+
+---
+
 # v2.2.0
 
 - Desktop versions for Windows, macOS and Linux that play offline, with full screen and a quit option.

@@ -35,6 +35,7 @@ Open `index.html` in a browser; there is no build step.
 | `world.js` | tiles, collision, sky, lighting |
 | `rig.js` | skeletons, inverse kinematics, character drawing, hit zones |
 | `scenery.js` | zone palettes, terrain and wall art, landmarks, atmosphere |
+| `gait.js` | walking and running: stride, foot plant, body motion |
 | `player.js` | movement, stances, weapons, poses |
 | `combat.js` | particles, projectiles, armour, explosions, stratagems |
 | `enemies.js` | enemy behaviour, drops, the Warden |

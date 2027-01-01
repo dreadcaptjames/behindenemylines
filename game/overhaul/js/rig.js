@@ -59,17 +59,17 @@ function heroSolve(p) { // joints in local space from the smoothed pose
   const s = p.pose, sl = Math.sin(s.lean), cl = Math.cos(s.lean), hip = [s.hx, s.hy];
   const at = (u, f) => [hip[0] + sl * u + cl * f, hip[1] - cl * u + sl * f];
   const la = Math.atan2(Math.sin(p.aim), Math.abs(Math.cos(p.aim))), rl = p.reload > 0 ? Math.sin(clamp(1 - p.reload / p.reloadMax, 0, 1) * Math.PI) : 0;
-  const ang = la - rl * .45 - p.recoil * .05 + (p.holster || 0) * .9, sh = at(11, 0), k = p.recoil;
+  const tw = s.twist || 0, sway = (s.go || 0) * .05 * tw, ang = la - rl * .45 - p.recoil * .05 + (p.holster || 0) * .9 + sway, sh = at(11 + Math.abs(tw) * .3, -tw * 1.3), k = p.recoil;
   const c = Math.cos(ang), n = Math.sin(ang), grip = [sh[0] + c * (7 - k * 2.2) - n * 2.5, sh[1] + n * (7 - k * 2.2) + c * 2.5];
   const gp = (x, y) => [grip[0] + c * x - n * y, grip[1] + n * x + c * y];
   const len = { liberator: 19, breaker: 18, scorcher: 18, eat: 20, ball: 5 }[p.held] || 19;
-  return { hip, at, sh, ang, grip, gp, neck: at(14, 0), head: at(18, 1.5), muzzle: gp(len, -2.5), rl };
+  return { hip, at, sh, ang, grip, gp, neck: at(14, 0), head: (h => [h[0], h[1] + clamp(((s.head ?? s.hy) - s.hy) * .55, -1.4, 1.4)])(at(18, 1.5)), tw, muzzle: gp(len, -2.5), rl };
 }
 const heroMuzzle = p => { const j = heroSolve(p); return { x: p.x + j.muzzle[0] * p.face, y: p.y + p.step + j.muzzle[1] }; };
 function drawHero(g, p, t) {
   const s = p.pose, j = heroSolve(p), C = HC, at = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
   const leg = (f, far) => {
-    const q = ik(j.hip[0] + (far ? 1 : -1), j.hip[1], f[0], f[1] - 3, 10.5, 11, -1), P = far ? C.plateF : C.plate, Y = far ? C.goldF : C.gold, H = far ? 0 : C.hi;
+    const q = ik(j.hip[0] + (far ? 1 : -1) * (1 - j.tw * 1.5), j.hip[1] + (far ? 1 : -1) * j.tw * .3, f[0], f[1] - 3, ...LEG, -1), P = far ? C.plateF : C.plate, Y = far ? C.goldF : C.gold, H = far ? 0 : C.hi;
     limb(g, q.a, q.k, 7, 5.4, far ? C.suitF : C.suit); limb(g, q.k, q.e, 5.4, 4.4, far ? C.suitF : C.suit);
     limb(g, at(q.a, q.k, .18), at(q.a, q.k, .72), 6.6, 5.6, P); limb(g, at(q.k, q.e, .24), at(q.k, q.e, .84), 6, 5, P, H);
     for (const [a, b, u, v, o] of [[q.a, q.k, .2, .74, .9], [q.k, q.e, .3, .86, 1.1]]) { const m = at(a, b, u), n = at(a, b, v), r = Math.atan2(n[1] - m[1], n[0] - m[0]), x = Math.sin(r) * o, y = -Math.cos(r) * o; g.strokeStyle = Y; g.lineWidth = 1.8; g.beginPath(); g.moveTo(m[0] + x, m[1] + y); g.lineTo(n[0] + x, n[1] + y); g.stroke(); } // stripes down the thigh and shin
@@ -82,7 +82,7 @@ function drawHero(g, p, t) {
   let hand = p.held === 'ball' ? [j.sh[0] + 6, j.sh[1] + 7] : j.gp(p.held === 'eat' ? 7 : 10, 0);
   if (r > 0) { const mag = j.gp(6, 4), belt = [j.hip[0] + 3, j.hip[1] + 1], k = r < .25 ? r / .25 : r < .5 ? 1 : r < .75 ? 1 - (r - .5) / .25 : 0; hand = [lerp(mag[0], belt[0], k), lerp(mag[1], belt[1], k)]; }
   if (s.climb > .5) hand = [7, j.sh[1] - 5 - Math.sin(p.climbPhase) * 5];
-  const fa = ik(j.sh[0] + 2, j.sh[1] + 1, hand[0], hand[1], 8, 8.5, 1); limb(g, fa.a, fa.k, 5.2, 4.2, C.suitF); limb(g, fa.k, fa.e, 4.8, 3.8, C.plateF); band(fa, .3, C.goldF, 5); g.fillStyle = C.ink; g.beginPath(); g.arc(...fa.e, 2.3, 0, 7); g.fill();
+  const fa = ik(j.sh[0] + 2 + j.tw * 2.4, j.sh[1] + 1, hand[0], hand[1], 8, 8.5, 1); limb(g, fa.a, fa.k, 5.2, 4.2, C.suitF); limb(g, fa.k, fa.e, 4.8, 3.8, C.plateF); band(fa, .3, C.goldF, 5); g.fillStyle = C.ink; g.beginPath(); g.arc(...fa.e, 2.3, 0, 7); g.fill();
   if (r > .28 && r < .8) box(g, '#48525a', fa.e[0] - 1, fa.e[1] - 2, 4, 6);
   // backpack, chest and belt
   g.save(); g.translate(j.hip[0], j.hip[1]); g.rotate(s.lean);
