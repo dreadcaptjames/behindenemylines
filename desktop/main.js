@@ -5,7 +5,8 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, 'app'), START = 'game://local/play/index.html', SMOKE = process.env.BEL_SMOKE || '';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 if (SMOKE) app.setPath('userData', path.join(SMOKE, 'profile'));
-app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); for (const s of ['disable-background-networking', 'disable-component-update', 'disable-domain-reliability']) app.commandLine.appendSwitch(s);
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); for (const s of ['disable-background-networking', 'disable-component-update', 'disable-domain-reliability', 'no-proxy-server']) app.commandLine.appendSwitch(s);
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND'); // the browser engine itself cannot look up any address, even before the page loads
 // A fixed origin of its own keeps saves in one place, whatever folder the app runs from.
 protocol.registerSchemesAsPrivileged([{ scheme: 'game', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
