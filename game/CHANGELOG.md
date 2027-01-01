@@ -1,3 +1,11 @@
+# v2.2.0
+
+- Desktop versions for Windows, macOS and Linux that play offline, with full screen and a quit option.
+- Full screen is available in desktop browsers from the menu.
+- New download page.
+
+---
+
 # v2.1.1
 
 - Touch: stratagem codes work again, now with large arrow buttons and a readable code list. Aim with the right stick and let go to throw; a dotted arc shows where the beacon lands.

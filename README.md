@@ -31,11 +31,15 @@ Three original compositions give the campaign its musical identity:
 
 **[Play Behind Enemy Lines in your browser](https://dreadcaptjames.github.io/behindenemylines/)**
 
+## Install
+
+Free desktop versions for Windows, macOS and Linux are on the **[download page](https://dreadcaptjames.github.io/behindenemylines/download/)**. They play offline and keep their own saves.
+
 ## Development
 
 The game is in [`game/overhaul/`](game/overhaul/) and has no build step; its [README](game/overhaul/README.md) covers the files and tests. The music comes from `game/audio`.
 
-Pushing a change under `game/` to `main` publishes it to GitHub Pages. Everything else in `game/` is the original v1.0.17 game and its Godot prototype, kept for reference and no longer published. The release ZIPs, `release-parts/`, and the top-level `mobile/` folder are historical archives.
+Pushing a change under `game/` to `main` publishes it to GitHub Pages. The desktop app in [`desktop/`](desktop/) wraps the same files; `.github/workflows/desktop.yml` builds it and launches it on all three systems. A push to `main` with a new version number also creates a GitHub release with the installers. The version is set in `desktop/package.json` and on the title screen in `ui.js`, and the build stops if they differ. Everything else in `game/` is the original v1.0.17 game and its Godot prototype, kept for reference and no longer published. The release ZIPs, `release-parts/`, and the top-level `mobile/` folder are historical archives.
 
 ---
 

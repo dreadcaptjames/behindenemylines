@@ -49,6 +49,7 @@ jobs:
               '<title>Behind Enemy Lines</title></head>' \
               "<body><a href=\"$1\">Play Behind Enemy Lines</a></body></html>"
           }
+          mkdir -p _site/download && cp game/site/* _site/download/ && cp game/overhaul/icon.png _site/download/
           redirect ./play/index.html > _site/index.html
           redirect ../play/index.html > _site/browser-demo/index.html
           touch _site/.nojekyll

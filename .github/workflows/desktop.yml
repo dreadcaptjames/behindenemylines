@@ -1,0 +1,89 @@
+name: Desktop app
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['desktop/**', 'game/overhaul/**', 'game/audio/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: Windows }
+          - { os: macos-latest, name: Mac }
+          - { os: ubuntu-latest, name: Linux }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run: { shell: bash, working-directory: desktop }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run dist
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+
+      # Each installer is used the way a player would use it, then the app must launch, play, and resume its save.
+      - name: Install and play (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process -Wait dist/BehindEnemyLines-Windows-Setup.exe -ArgumentList '/S'
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Behind Enemy Lines.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'The installer did not install the game' }
+          foreach ($run in @(@($exe.FullName, 'installed'), @($exe.FullName, 'installed'), @((Resolve-Path 'dist/BehindEnemyLines-Windows-Portable.exe').Path, 'portable'))) {
+            $env:BEL_SMOKE = Join-Path $pwd "smoke/$($run[1])"
+            Start-Process -Wait $run[0]
+            $r = Get-Content "$env:BEL_SMOKE/result.json" -Raw; Write-Output $r
+            if (-not ($r | ConvertFrom-Json).ok) { throw "$($run[1]) failed" }
+          }
+      - name: Install and play (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/bel dist/BehindEnemyLines-Mac.dmg
+          cp -R "/tmp/bel/Behind Enemy Lines.app" /Applications/ && hdiutil detach /tmp/bel
+          APP="/Applications/Behind Enemy Lines.app"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          lipo -archs "$APP/Contents/MacOS/Behind Enemy Lines"; defaults read "$APP/Contents/Info" LSMinimumSystemVersion
+          for i in 1 2; do BEL_SMOKE="$PWD/smoke/installed" "$APP/Contents/MacOS/Behind Enemy Lines"; done
+      - name: Install and play (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb ./dist/BehindEnemyLines-Linux.deb
+          for i in 1 2; do BEL_SMOKE="$PWD/smoke/deb" xvfb-run -a behind-enemy-lines; done
+          chmod +x dist/BehindEnemyLines-Linux.AppImage
+          BEL_SMOKE="$PWD/smoke/appimage" xvfb-run -a ./dist/BehindEnemyLines-Linux.AppImage
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: 'test-${{ matrix.name }}', path: 'desktop/smoke/*/[rs]*.*', if-no-files-found: ignore, retention-days: 7 }
+      - uses: actions/upload-artifact@v5
+        with: { name: 'installer-${{ matrix.name }}', path: 'desktop/dist/BehindEnemyLines-*', if-no-files-found: error, retention-days: 14, compression-level: 0 }
+
+  release: # a new version number on main becomes a release, once all three systems have passed
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with: { pattern: 'installer-*', merge-multiple: true, path: out }
+      - run: |
+          V="v$(node -p "require('./desktop/package.json').version")"
+          if gh release view "$V" >/dev/null 2>&1; then echo "$V is already released."; exit 0; fi
+          (cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          awk '/^# v/{n++} n==1 && !/^---$/' game/CHANGELOG.md | tail -n +2 > notes.md
+          printf '\n**Install help:** https://dreadcaptjames.github.io/behindenemylines/download/\n\nAn unofficial, free fan project, not affiliated with or endorsed by Arrowhead Game Studios or Sony Interactive Entertainment.\n' >> notes.md
+          gh release create "$V" out/* --target "$GITHUB_SHA" --title "Behind Enemy Lines ${V#v}" --notes-file notes.md

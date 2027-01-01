@@ -25,11 +25,11 @@ const Mobile = {
     if (game.state !== 'play' || !this.touch || this.lock || this.asking || !navigator.wakeLock) return; this.asking = true; try { this.lock = await navigator.wakeLock.request('screen'); this.lock.addEventListener('release', () => this.lock = null); } catch (e) { /* refused on low battery */ } this.asking = false;
   },
   sleep() { this.lock?.release?.().catch?.(() => {}); this.lock = null; },
-  canFull: () => !!(document.documentElement?.requestFullscreen || document.documentElement?.webkitRequestFullscreen) && document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false,
+  canFull: () => !!window.desktop || !!(document.documentElement?.requestFullscreen || document.documentElement?.webkitRequestFullscreen) && document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false,
   askFull() { if (Input.device === 'touch') this.wantFull = true; else this.full(); }, // phones only allow it as the finger lifts
   homeTip: () => Mobile.touch && !Mobile.canFull() && !navigator.standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches,
-  isFull: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
-  async full() { const d = document.documentElement; try { if (this.isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { await (d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen()); await screen.orientation?.lock?.('landscape'); } } catch (e) { /* orientation lock is Android only */ } },
+  isFull: () => window.desktop ? window.desktop.isFull() : !!(document.fullscreenElement || document.webkitFullscreenElement),
+  async full() { if (window.desktop) return window.desktop.setFull(!window.desktop.isFull()); const d = document.documentElement; try { if (this.isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { await (d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen()); if (this.touch) await screen.orientation?.lock?.('landscape'); else await navigator.keyboard?.lock?.(['Escape']); } } catch (e) { /* orientation lock is Android only */ } },
   tick() { const on = game.state === 'play'; if (on) { this.guard(); this.awake(); } else if (this.lock) this.sleep(); },
-  init() { this.touch = navigator.maxTouchPoints > 0 || !!matchMedia('(pointer:coarse)').matches; if (!document.addEventListener) return; this.block(); this.interruptions(); if (this.touch) setInterval(() => this.tick(), 400); }
+  init() { this.touch = navigator.maxTouchPoints > 0 || !!matchMedia('(pointer:coarse)').matches; if (!document.addEventListener) return; this.block(); this.interruptions(); if (this.touch) setInterval(() => this.tick(), 400); if (window.desktop) setInterval(() => window.desktop.playing(game.state === 'play'), 2000); }
 };

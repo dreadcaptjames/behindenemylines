@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download Behind Enemy Lines</title>
+<meta name="description" content="Install Helldivers: Behind Enemy Lines, a free fan-made action game, on Windows, Mac or Linux.">
+<link rel="icon" href="icon.png">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0a0d10;color:#eef0ea;font:17px/1.55 "Barlow Condensed","Roboto Condensed","Helvetica Neue",Arial,sans-serif}
+header{min-height:52vh;display:flex;flex-direction:column;justify-content:flex-end;padding:32px max(20px,calc(50vw - 540px));background:linear-gradient(0deg,#0a0d10 2%,#0a0d1066 55%,#0a0d1099),url(hero.jpg) center 62%/cover}
+h1{margin:0;color:#f2c23a;font-size:clamp(40px,7vw,74px);line-height:1;letter-spacing:-.01em}header p{margin:10px 0 0;font-size:21px;max-width:34em}
+main{padding:28px max(20px,calc(50vw - 540px)) 48px}
+.os{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px}
+section{background:#141a1e;padding:22px;display:flex;flex-direction:column}section.you{outline:3px solid #f2c23a}
+h2{margin:0 0 2px;font-size:28px}section>p{margin:0 0 16px;color:#a9b4b5}
+a.get{display:block;padding:13px 16px;background:#f2c23a;color:#0b0f12;font-weight:700;font-size:19px;text-decoration:none;margin-bottom:10px}a.alt{background:#2c363c;color:#eef0ea}a.get:hover,a.get:focus-visible{outline:3px solid #fff}
+details{margin-top:auto;padding-top:8px}summary{cursor:pointer;font-weight:700}ol{margin:10px 0 0;padding-left:22px}li{margin-bottom:6px}code{background:#0a0d10;padding:2px 6px;font-size:14px;overflow-wrap:anywhere}
+.more{margin-top:34px;max-width:42em}.more a{color:#f2c23a}small{display:block;color:#a9b4b5;margin-top:26px;font-size:15px}
+</style>
+</head>
+<body>
+<header><h1>Behind Enemy Lines</h1><p>Install the full game and play it offline. Free, with keyboard, mouse and controller support.</p></header>
+<main>
+<div class="os">
+  <section id="win"><h2>Windows</h2><p>Windows 10 or 11, 64-bit</p>
+    <a class="get" href="https://github.com/dreadcaptjames/behindenemylines/releases/latest/download/BehindEnemyLines-Windows-Setup.exe">Download installer</a>
+    <a class="get alt" href="https://github.com/dreadcaptjames/behindenemylines/releases/latest/download/BehindEnemyLines-Windows-Portable.exe">Portable, no install</a>
+    <details><summary>Windows shows a blue warning</summary><ol><li>Choose <b>More info</b>.</li><li>Choose <b>Run anyway</b>.</li></ol></details></section>
+  <section id="mac"><h2>Mac</h2><p>Apple silicon and Intel, macOS MACMIN or later</p>
+    <a class="get" href="https://github.com/dreadcaptjames/behindenemylines/releases/latest/download/BehindEnemyLines-Mac.dmg">Download for Mac</a>
+    <details><summary>Mac says it cannot verify the app</summary><ol><li>Drag the game into Applications and open it once. Close the warning.</li><li>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>.</li><li>Scroll down and choose <b>Open Anyway</b>.</li></ol></details></section>
+  <section id="linux"><h2>Linux</h2><p>64-bit</p>
+    <a class="get" href="https://github.com/dreadcaptjames/behindenemylines/releases/latest/download/BehindEnemyLines-Linux.AppImage">Download AppImage</a>
+    <a class="get alt" href="https://github.com/dreadcaptjames/behindenemylines/releases/latest/download/BehindEnemyLines-Linux.deb">Ubuntu and Debian (.deb)</a>
+    <details><summary>How to start it</summary><ol><li>AppImage: allow it to run in the file's properties, or with <code>chmod +x BehindEnemyLines-Linux.AppImage</code>, then open it.</li><li>.deb: <code>sudo apt install ./BehindEnemyLines-Linux.deb</code></li></ol></details></section>
+</div>
+<div class="more">
+  <p><a href="../play/">Play in your browser instead</a>, on a computer, phone or tablet. Saves are kept separately in each place.</p>
+  <p>The warnings appear because this free game is not signed with a paid developer certificate. You can read <a href="https://github.com/dreadcaptjames/behindenemylines">all of the source code</a>, and check your download against the <a href="https://github.com/dreadcaptjames/behindenemylines/releases/latest">published checksums</a>.</p>
+  <small>An unofficial fan project, not affiliated with or endorsed by Arrowhead Game Studios or Sony Interactive Entertainment. HELLDIVERS and related names belong to their respective owners.</small>
+</div>
+</main>
+<script>
+const u = navigator.userAgent, os = /Windows/.test(u) ? 'win' : /Macintosh/.test(u) && navigator.maxTouchPoints < 2 ? 'mac' : /Linux|X11|CrOS/.test(u) && !/Android/.test(u) ? 'linux' : '';
+if (os) { const s = document.getElementById(os); s.classList.add('you'); s.parentNode.prepend(s); }
+</script>
+</body>
+</html>

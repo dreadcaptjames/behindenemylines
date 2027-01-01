@@ -1,0 +1,113 @@
+{
+  "name": "behind-enemy-lines",
+  "productName": "Behind Enemy Lines",
+  "version": "2.2.0",
+  "private": true,
+  "description": "An unofficial, fan-made Helldivers action game",
+  "homepage": "https://dreadcaptjames.github.io/behindenemylines/",
+  "author": {
+    "name": "dreadcaptjames",
+    "email": "dreadcaptjames@users.noreply.github.com"
+  },
+  "main": "main.js",
+  "scripts": {
+    "prepare-app": "node scripts/prepare.js",
+    "start": "npm run prepare-app && electron .",
+    "pack": "npm run prepare-app && electron-builder --dir --publish never",
+    "dist": "npm run prepare-app && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.dreadcaptjames.behindenemylines",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*"
+    ],
+    "electronLanguages": [
+      "en",
+      "en-US"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "resetAdHocDarwinSignature": true
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "BehindEnemyLines-Windows-Setup.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "BehindEnemyLines-Windows-Portable.exe"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.action-games",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "BehindEnemyLines-Mac.dmg"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Game",
+      "synopsis": "An unofficial, fan-made Helldivers action game",
+      "executableName": "behind-enemy-lines"
+    },
+    "appImage": {
+      "artifactName": "BehindEnemyLines-Linux.AppImage"
+    },
+    "deb": {
+      "artifactName": "BehindEnemyLines-Linux.deb"
+    },
+    "publish": null
+  }
+}
