@@ -44,6 +44,7 @@ Open `index.html` in a browser; there is no build step.
 | `act2.js`, `act3.js` | the later maps, their landmarks and story |
 | `ui.js` | HUD, menus, map screen |
 | `portraits.js` | animated radio portraits |
+| `script.js` | all scenes, replies, radio exchanges and records, with notes on each voice |
 | `story.js` | radio queue, story scenes, mission log, ending; its header explains the plot |
 | `mobile.js` | blocks system gestures, handles interruptions, full screen and wake lock |
 | `main.js` | loop, saving, camera, rendering, touch controls |

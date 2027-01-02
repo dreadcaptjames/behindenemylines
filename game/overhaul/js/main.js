@@ -13,14 +13,14 @@ function build() {
 }
 function newGame() {
   Object.assign(game, { flags: {}, intel: new Set(), killed: new Set(), kills: 0, deaths: 0, time: 0, act: 1, maps: {}, heard: [], radio: [], noSave: false, dawn: false }); Scene.id = null; store.del('save'); build(); const s = game.world.start; game.check = { id: 0, x: s.x + 30, y: s.y }; game.p = newPlayer(s.x + 56, s.y); snapCam(); game.state = 'play'; Music.cue = 'main'; game.p.vy = 0;
-  say([['command', 'SES JUDGMENT OF DAWN', 'Relay Delta-9 went dark eleven days ago. Two thousand colonists, and not one distress call.'], ['control', 'MISSION CONTROL', 'Restore the relay. That is the whole of your mission. Ignore anything the locals broadcast.'], ['command', 'SES JUDGMENT OF DAWN', 'You are coming in blind, with no support until you find a transmitter. Good luck down there.']]);
+  say([[...CAP, 'Helldiver, this is Captain Rourke, on the Judgment of Dawn. Delta-9 stopped talking eleven days ago. Two thousand people, and not one distress call.'], [...CTL, 'Good evening, Helldiver. Please restore the relay. That is the whole of your task. Please disregard anything the locals may broadcast.'], [...HD, 'For democracy.'], [...CAP, 'Yes. Well. Mind your footing.']]);
 }
 function saveGame() { if (!game.p || game.state === 'title' || game.noSave) return; for (const q of game.props) if (q.type === 'gate' && q.cut && q.isOpen) game.flags['cut_' + q.id] = true; game.maps[game.act] = [...game.world.seen].join(''); const p = game.p; store.set('save', { v: 3, heard: game.heard, radio: game.radio.map(({ who, name, text, now }) => ({ who, name, text, now })), act: game.act, maps: game.maps, flags: game.flags, intel: [...game.intel], killed: [...game.killed], check: game.check, kills: game.kills, deaths: game.deaths, time: game.time, guns: p.guns.filter(g => g !== 'eat'), mags: p.mags, stims: p.stims, nades: p.nades }); }
 function goAct(n, back) { // lifts join the acts both ways
   const p = game.p; saveGame(); game.act = n; build(); const at = back ? act().returnAt : game.world.start; p.x = at.x; p.y = at.y; p.vx = p.vy = 0; p.ball = null; p.hp = p.max; p.stims = Math.max(2, p.stims); p.mags.liberator = Math.max(5, p.mags.liberator); capeInit(p); game.check = { id: 0, x: at.x, y: at.y }; snapCam(); Air.cur = null; game.fade = 1.6; game.card = act().card; Snd.play('door'); if (!game.flags['seen' + n]) { game.flags['seen' + n] = true; say(act().intro || []); } saveGame();
 }
 function loadGame() {
-  const s = store.get('save'); if (!s) return; for (const [k, seen] of [['lift', (s.act || 1) > 1], ['cells', s.flags.ev_cells && !(s.act === 2 && s.check.id === 2)], ['booth', !!s.flags.shelter]]) if (seen && (s.v || 1) < 3) s.flags['sc_' + k] = true; // saves from before the scenes existed
+  const s = store.get('save'); if (!s) return; for (const [k, seen] of [['lift', (s.act || 1) > 1], ['cells', s.flags.ev_cells && !(s.act === 2 && s.check.id === 2)], ['booth', !!s.flags.shelter], ['doctor', !!s.flags.pb]]) if (seen && ((s.v || 1) < 3 || k === 'doctor')) s.flags['sc_' + k] = true; // saves from before the scenes existed
   Scene.id = null; game.noSave = false; game.dawn = false; Object.assign(game, { heard: s.heard || [], radio: s.radio || [], act: s.act || 1, maps: s.maps || (s.seen ? { 1: s.seen } : {}), flags: s.flags, intel: new Set(s.intel), killed: new Set(s.killed), check: s.check, kills: s.kills, deaths: s.deaths, time: s.time }); build(); const p = game.p = newPlayer(s.check.x, s.check.y); p.guns = s.guns; Object.assign(p.mags, s.mags); p.mags.eat = 0; p.mags.liberator = Math.max(4, p.mags.liberator); p.stims = Math.max(2, s.stims); p.nades = s.nades; p.jet = !!s.flags.jet; snapCam(); game.state = 'play'; Music.cue = 'main'; game.toast('MISSION RESUMED');
 }
 function respawn() { // enemies you destroyed stay destroyed; ammunition is topped up to a fair minimum
@@ -44,7 +44,7 @@ const HINTS = [ // contextual teaching: shown where first needed, never again on
 ];
 let acc = 0;
 function step(dt) {
-  game.t += dt; const p = game.p; game.time += dt; updateStrat(dt); updatePlayer(p, dt); if (p.ball && !game.flags.used) game.flags.used = true; updateProps(dt); updateEnemies(dt); updateShots(dt); updateThrown(dt); updateShips(dt); updateWaves(dt); FX.update(dt); updateRadio(dt); game.world.reveal(p.x, p.y - 20); Scene.check();
+  game.t += dt; const p = game.p; game.time += dt; updateStrat(dt); updatePlayer(p, dt); if (p.ball && !game.flags.used) game.flags.used = true; updateProps(dt); updateEnemies(dt); updateShots(dt); updateThrown(dt); updateShips(dt); updateWaves(dt); FX.update(dt); updateRadio(dt); game.world.reveal(p.x, p.y - 20); Scene.check(); checkBeats();
   for (const l of game.lights) l.life -= dt; game.lights = game.lights.filter(l => l.life > 0); game.hint = act().hint ? HINTS.find(h => h[0](game))?.[1]() || '' : act().hints?.find(h => h[0](game.p, game.flags))?.[1]() || ''; game.emsT = Math.max(0, game.emsT - dt); updateHazards(dt); updateEvents(dt);
   if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) respawn(); }
   const boss = game.enemies.find(e => e.boss), B = act().boss; if (boss && !boss.awake && p.x > B.x0 * T && p.x < B.x1 * T && p.y > B.y0 * T && p.y < B.y1 * T && p.ground && (!B.need || game.flags[B.need])) { boss.awake = true; game.boss = boss; boss.actT = 1.6; setGate(game.props.find(q => q.id === B.gate), false); game.bossShow = 1; Music.cue = 'boss'; Snd.play('door'); cam.shake = 7; say([B.line], true); }
@@ -80,7 +80,7 @@ function tick(dt) { // one displayed frame
   else if (game.state === 'epilogue') Epilogue.update(dt); else if (Scene.id) Scene.update(dt);
   else if (game.map) { if (Input.tap('map') || Input.tap('pause') || Input.tap('back')) game.map = false; } else if (Input.tap('pause')) { game.state = 'pause'; Menu.i = 0; } else if (Input.tap('map')) game.map = true;
   else if (game.stop > 0) game.stop -= dt; else { step(dt); updateCam(dt); }
-  Music.update(dt, game.state === 'pause' || document.hidden ? .15 : Scene.id || game.radio[0]?.t !== undefined ? .5 : 1); render(dt);
+  Cursor.update(); Music.update(dt, game.state === 'pause' || document.hidden ? .15 : Scene.id || game.radio[0]?.t !== undefined ? .5 : 1); render(dt);
 }
 function frame(ms) { requestAnimationFrame(frame); if (document.hidden) { last = ms; return; } const dt = Math.min((ms - last) / 1000 || .016, .034); last = ms; tick(dt); slow = damp(slow, dt, .5, dt); if (slow > .027 && !settings.lowFx && game.t > 6) { settings.lowFx = true; game.toast('DETAIL LOWERED FOR SMOOTHER PLAY'); } } // not saved, so a faster device is unaffected
 
@@ -91,8 +91,13 @@ let lastMouse = [0, 0];
 canvas.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse') return; if (Math.hypot(e.clientX - lastMouse[0], e.clientY - lastMouse[1]) < 3) return; lastMouse = [e.clientX, e.clientY]; // ignore desk jitter while playing on a controller
   [Input.mouse.x, Input.mouse.y] = toView(e); Input.mouse.seen = true; Input.setDevice('keys');
-  if (panel()) { const i = panel().at(Input.mouse.x * 2, Input.mouse.y * 2); if (i && !panel().capture) panel().cur = i.id; } else if (game.state !== 'play') { const i = menuHit(Input.mouse.x, Input.mouse.y); if (i >= 0) Menu.i = i; }
+  if (panel()) { const i = panel().at(Input.mouse.x * 2, Input.mouse.y * 2); if (i && !panel().capture) panel().cur = i.id; } else if (game.state !== 'play') { const i = menuHit(Input.mouse.x, Input.mouse.y); if (i >= 0) Menu.i = i; } else if (Scene.id) Scene.hover(Input.mouse.x * 2, Input.mouse.y * 2);
 });
+const Cursor = { // a large gold pointer in menus, pages, the map and scenes; only the crosshair in the fight
+  css: null, last: '',
+  make() { const d = (pts, w) => { const c = mkCanvas(32, 32), g = c.getContext('2d'); g.scale(w, w); poly(g, '#0b0f12', ...pts); g.lineWidth = 5; g.strokeStyle = '#0b0f12'; g.lineJoin = 'round'; g.stroke(); poly(g, '#ffc61a', ...pts); poly(g, '#ffe680', pts[0], pts[1], pts[2], pts[3], pts[0] + 3, pts[1] + 11); return `url(${c.toDataURL()}) 4 3, `; }; const a = [4, 3, 4, 25, 10, 20, 14, 29, 19, 27, 15, 18, 23, 18]; this.css = { point: d(a, 1) + 'default', press: d(a, 1) + 'pointer' }; },
+  update() { const m = Input.mouse, x = m.x * 2, y = m.y * 2, menu = panel() || Scene.id || game.map || game.state !== 'play'; if (!this.css) this.make(); const over = panel() ? !!panel().at(x, y) : Scene.id && game.state === 'play' ? !!Scene.ask && Scene.ask.some((o, i) => { const b = Scene.slot(i); return x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]; }) : game.state !== 'play' && menuHit(m.x, m.y) >= 0, want = menu && Input.device === 'keys' ? (over ? this.css.press : this.css.point) : 'none'; if (want !== this.last) canvas.style.cursor = this.last = want; }
+};
 let touchAt = -1e9; // presses: touch arrives as pointer events, the mouse as mouse events, because only those report a second button while one is held
 function pressAt(e, touch) {
   canvas.focus({ preventScroll: true }); wake(); const [x, y] = toView(e), tok = 'Mouse' + (e.button || 0); Input.setDevice(touch ? 'touch' : 'keys');

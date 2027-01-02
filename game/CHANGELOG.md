@@ -1,3 +1,14 @@
+# v2.3.0
+
+- The whole script is rewritten, with a distinct voice for every character.
+- Ilse's scene in Act II is much fuller, and a new main-path scene introduces Dr. Oda Fenn.
+- You choose what to say in key scenes, and one answer is remembered later.
+- Twelve short radio exchanges play as you explore.
+- The Helldiver steps to a natural distance and faces whoever is speaking.
+- A clear mouse pointer in menus, the map, pages and scenes.
+
+---
+
 # v2.2.1
 
 - The Helldiver walks and runs like a person: feet plant and roll from heel to toe, legs straighten and push off, heels kick up, and the stride is half as fast and twice as long.

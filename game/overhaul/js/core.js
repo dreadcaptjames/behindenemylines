@@ -110,3 +110,6 @@ const Music = {
     }
   }
 };
+
+// Who is speaking: [portrait, name]. Every line of dialogue starts with one of these.
+const HD = ['helldiver', 'HELLDIVER'], CAP = ['command', 'CAPTAIN ROURKE'], CTL = ['control', 'MISSION CONTROL'], ILSE = ['subject', 'ILSE MARREN'], DOC = ['doctor', 'DR. ODA FENN'], MARA = ['survivor', 'MARA SOL'], NELL = ['child', 'NELL MARREN'], LOST = ['unknown', 'UNKNOWN TRANSMISSION'];

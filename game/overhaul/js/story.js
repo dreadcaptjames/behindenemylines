@@ -4,7 +4,6 @@
 // The thread, for anyone writing more of it: Project Silence turns colonists into soldiers who obey a radio signal,
 // fitted with Automaton hardware so that witnesses blame the enemy. Relay Delta-9 carried the signal. Shelter Twelve
 // cut it to save themselves. Mission Control sends the Helldiver to repair it, and the Helldiver does.
-const CAP = ['command', 'SES JUDGMENT OF DAWN'], CTL = ['control', 'MISSION CONTROL'], HD = ['helldiver', 'HELLDIVER'], SUB = ['subject', 'SUBJECT 88'], SH = ['survivor', 'SHELTER TWELVE'];
 
 // ---------------------------------------------------------------- radio
 // Story lines wait for a lull and survive deaths, lifts and reloads. Urgent ones (equipment, boss taunts) play at once.
@@ -23,72 +22,45 @@ function updateRadio(dt) {
 const radioHeld = () => game.radio.length > 0 && game.radio[0].t === undefined;
 
 // ---------------------------------------------------------------- scenes
-// A scene stops the fight, frames the moment and moves on when the player does.
-const SCENES = {
-  lift: { act: 1, when: (p, F) => F.warden && p.x > 249 * T && p.y > 40 * T, at: [253, 42], lines: [
-    [...HD, 'The lift log is still running. Colonists sent down: two thousand, one hundred and fourteen. Colonists brought up: none.'],
-    [...CAP, 'That cannot be right. Those people were evacuated. I signed the report myself.'],
-    [...CTL, 'Helldiver, your mission is complete. The relay is carrying again. Step away from the lift and wait for extraction.'],
-    [...CAP, 'Control, there are two thousand names on that log.'],
-    [...CTL, 'Judgment of Dawn, clear this channel.'],
-    [...HD, 'Nobody has come up in eleven days. I am going down.']],
-    world(g, t) { const x = 253 * T, y = 38 * T + Math.sin(t * 2); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(80,220,200,.13)'; g.beginPath(); g.moveTo(x + 28, 41 * T); g.lineTo(x + 40, 41 * T); g.lineTo(x + 46, y + 14); g.lineTo(x - 46, y + 14); g.fill(); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(6,30,34,.9)'; g.fillRect(x - 48, y - 30, 96, 44); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(150,255,235,.95)'; g.fillRect(x - 48, y - 30, 96, 1); g.font = '700 9px Arial'; g.textAlign = 'center'; g.fillText('DOWN  2114', x, y - 14); g.fillStyle = 'rgba(255,120,90,.95)'; g.fillText('UP  0', x, y - 1); g.fillStyle = 'rgba(150,255,235,.5)'; for (let i = 0; i < 8; i++) g.fillRect(x - 42 + i * 11, y + 6, 4 + hash(i + Math.floor(t * 3)) * 5, 1); g.restore(); } },
-  cells: { act: 2, when: (p, F) => F.ev_cells && p.x > 90 * T && p.x < 126 * T && p.y < 24 * T, at: [101, 19], lines: [
-    [...SUB, 'Is it over? It was quiet for eleven days. Then the voice came back on, and all of us stood up.'],
-    [...HD, 'The relay. I turned the relay back on.'],
-    [...SUB, 'My name is Ilse Marren. I poured steel. I am saying it while I still have it.'],
-    [...HD, 'Who did this to you?'],
-    [...SUB, 'The ones who came to evacuate us. They give you machine parts, so that whoever finds you will blame the machines.'],
-    [...SUB, 'Some of us got to Shelter Twelve. They cut the relay to stop the voice. My daughter is with them. She counts the trains.'],
-    [...CAP, 'Control. What is Project Silence?'],
-    [...CTL, 'A question you are not cleared to ask.'],
-    [...SUB, 'Tell her my name. She will know you are real if you know my name.']] },
-  booth: { act: 3, when: p => p.x > 218.5 * T && p.x < 226 * T && p.y > 47 * T, at: [222, 48], lines: [
-    [...HD, 'A recording booth. Evacuation messages, one for every train.'],
-    ['speaker', 'EVACUATION SERVICE // TAKE 31', 'Welcome aboard. Please remain seated. You are being taken to safety.'],
-    ['speaker', 'EVACUATION SERVICE // TAKE 32', 'Welcome aboard. Please... no, again. How many cars are left? Fine. Keep rolling.'],
-    [...HD, 'I know that voice. Control. It has been you the whole time.'],
-    [...CTL, 'We are losing this war one volunteer at a time. Silence gives us soldiers who do not question, do not tire, and do not come home in boxes on the evening news.'],
-    [...CTL, 'The Automaton invasion gave us cover. The relay gave us command. Nine more colonies are ready, and you have already switched it on.'],
-    [...HD, 'They were not volunteers.'],
-    [...CAP, 'Control, this is Judgment of Dawn. We heard all of that. So did my crew.'],
-    [...CTL, 'Then you all understand what you are part of. The Overseer will finish this. Shelter Twelve ends tonight.']] },
-  end: { act: 3, at: [316, 49], lines: [
-    [...SH, 'We told the children every train meant rescue. After a while we were only saying it for ourselves.'],
-    ['child', 'NELL MARREN', 'Did you come on a train? Is my mum with you? She pours steel.'],
-    [...HD, 'She gave me her name to bring to you. Ilse Marren. She is how I found this door.'],
-    ['child', 'NELL MARREN', 'That is her. That is really her name.'],
-    [...SH, 'The transmitter still works. It reaches everything the relay does. What do we say?'],
-    ['helldiver', 'HELLDIVER // ALL SHIPS, ALL CHANNELS', 'This is Delta-9. The colonists were not evacuated. They were taken, by us. I am sending you the proof, and I am sending you their names.'],
-    [...CTL, 'Cut that transmission. Judgment of Dawn, you will fire on that shelter. That is an order.'],
-    [...CAP, 'Judgment of Dawn, to all ships. We are refusing that order, and we are repeating that broadcast. Who is with us?'],
-    [...CAP, 'Listen to that, Helldiver. That is every ship in the sector. The shuttles are on their way. Real ones, this time.']],
-    world(g, t) { if (Scene.i < 5) return; const x = 311 * T, y = 46 * T, k = Scene.i > 6 ? 2 : 1; g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const u = (t * .45 * k + i / 6) % 1; g.strokeStyle = `rgba(255,220,130,${(1 - u) * .55})`; g.lineWidth = 2; g.beginPath(); g.arc(x, y, u * 300, 0, 7); g.stroke(); } g.restore(); Light.add(x, y, 260, '255,220,140', .6); },
-    then: () => Epilogue.start() }
-};
+// A scene stops the fight, frames the moment and moves on when the player does. The words are in script.js.
 const Scene = {
-  id: null, i: 0, t: 0, bars: 0,
+  id: null, i: 0, t: 0, bars: 0, lines: [], pick: 0, sent: false,
   get cur() { return this.id ? SCENES[this.id] : null; },
   ready(id) { const p = game.p, s = SCENES[id]; return !this.id && s.act === game.act && !game.flags['sc_' + id] && s.when?.(p, game.flags) && p.dead <= 0 && p.ground && p.dive <= 0 && !p.ladder && !game.strat.open && !game.boss && !game.event; },
   check() { // begins once the shooting stops and the radio has had its say
-    if (this.id) return; for (const id in SCENES) if (SCENES[id].when && this.ready(id) && game.lull > .8 && !game.radio.length) return this.start(id);
+    if (this.id) return; for (const id in SCENES) if (SCENES[id].when && this.ready(id) && game.lull > .8 && game.radio.every(r => r.chat)) { game.radio.forEach(logLine); game.radio = []; return this.start(id); } // small talk gives way, and stays in the log
   },
-  start(id) { const p = game.p; this.id = id; this.i = 0; this.t = 0; p.vx = 0; p.ball = null; p.reload = 0; setStance(p, 0); const x = this.cur.at[0] * T; if (Math.abs(x - p.x) > 30) p.face = Math.sign(x - p.x); p.aim = p.face > 0 ? .5 : Math.PI - .5; game.shots = game.shots.filter(s => s.team === 0); game.hint = ''; game.near = null; Snd.play('radio'); this.note(); },
-  note() { const [who, name, text] = this.cur.lines[this.i]; logLine({ who, name, text }); },
-  next() { if (this.t < .2) return; const full = this.cur.lines[this.i][2].length / 52; if (this.t < full) { this.t = full + .01; return; } this.i++; this.t = 0; if (this.i >= this.cur.lines.length) return this.finish(); Snd.play('radio'); this.note(); },
-  skip() { while (++this.i < this.cur.lines.length) this.note(); this.finish(); }, // nothing is lost: every line is kept in the mission log
+  start(id) { const p = game.p; this.id = id; this.i = 0; this.t = 0; this.pick = 0; this.walk = 0; this.sent = false; this.lines = this.open(this.cur.lines); p.vx = 0; p.ball = null; p.reload = 0; setStance(p, 0); const x = this.cur.at[0] * T; if (Math.abs(x - p.x) > 30) p.face = Math.sign(x - p.x); p.aim = p.face > 0 ? .5 : Math.PI - .5; game.shots = game.shots.filter(s => s.team === 0); game.hint = ''; game.near = null; Snd.play('radio'); this.note(); },
+  open: l => l.flatMap(q => q.when ? (q.when(game.flags) ? q.lines : []) : [q]), // lines that depend on earlier answers
+  get ask() { return this.lines[this.i]?.ask; },
+  note() { const q = this.lines[this.i]; if (q && !q.ask) logLine({ who: q[0], name: q[1], text: q[2] }); },
+  next() { if (this.t < .2) return; if (this.ask) return this.answer(this.pick); const full = this.lines[this.i][2].length / 52; if (this.t < full) { this.t = full + .01; return; } this.i++; this.t = 0; this.pick = 0; if (this.i >= this.lines.length) return this.finish(); Snd.play('radio'); this.note(); },
+  answer(k, quiet) { const o = this.ask[k]; if (!o) return; if (o.flag) game.flags[o.flag] = true; this.lines.splice(this.i, 1, ...o.lines); this.t = 0; if (!quiet) Snd.play('ready', .5); this.note(); },
+  skip() { for (; this.i < this.lines.length; this.i++) { if (this.ask) this.answer(0, true); this.note(); } this.finish(); }, // nothing is lost: every line is kept in the mission log
   finish() { const id = this.id, s = this.cur; game.flags['sc_' + id] = true; this.id = null; Input.mute = new Set([...Input.keys, ...Input.padDown]); saveGame(); s.then?.(); },
+  place(p, dt) { // step to a natural distance from whoever is speaking, then turn to them
+    p.vx = 0; const s = this.cur, q = s.stand ? { x: s.stand * T, y: p.y } : s.by && game.props.find(o => o.type === s.by); if (!q) return; this.walk += dt; const side = s.stand || p.x < q.x ? -1 : 1, gap = s.gap, off = q.x + side * gap - p.x, dir = Math.sign(off), w = game.world;
+    if (Math.abs(off) > 3 && Math.abs(off) < 170 && this.walk < 3.5 && Math.abs(p.y - q.y) < 10 && [w.solid, w.standable].some(f => f.call(w, Math.floor((p.x + dir * 12) / T), Math.floor((p.y + 4) / T))) && !w.solidPx(p.x + dir * 13, p.y - 12)) { p.vx = dir * Math.min(72, Math.abs(off) * 6 + 14); p.face = dir; p.phase += Math.abs(p.vx) * dt / strideOf(Math.abs(p.vx)); } else { p.face = -side; this.walk = 9; }
+    p.aim = p.face > 0 ? .5 : Math.PI - .5;
+  },
   update(dt) {
-    const p = game.p, I = Input, s = this.cur; this.t += dt; game.t += dt; if (I.tap('pause') || I.tap('back')) return this.skip(); if (I.tap('ok') || I.tap('use')) { this.next(); if (!this.id) return; }
-    p.vy = Math.min(600, p.vy + MOVE.grav * dt); p.vx = 0; game.world.move(p, dt); p.recoil = damp(p.recoil, 0, 13, dt); p.holster = damp(p.holster, 1, 5, dt); heroPose(p, dt); for (const e of game.enemies) { e.flash = 0; e.move = damp(e.move, 0, 8, dt); } FX.update(dt);
+    const p = game.p, I = Input, s = this.cur; this.t += dt; game.t += dt; if (I.tap('pause') || I.tap('back')) return this.skip(); if (this.ask) { const n = this.ask.length; if (I.tap('down') || I.tap('right')) { this.pick = (this.pick + 1) % n; Snd.play('key'); } if (I.tap('up') || I.tap('left')) { this.pick = (this.pick + n - 1) % n; Snd.play('key'); } } if (I.tap('ok') || I.tap('use')) { this.next(); if (!this.id) return; }
+    p.vy = Math.min(600, p.vy + MOVE.grav * dt); this.place(p, dt); game.world.move(p, dt); p.recoil = damp(p.recoil, 0, 13, dt); p.holster = damp(p.holster, 1, 5, dt); heroPose(p, dt); for (const e of game.enemies) { e.flash = 0; e.move = damp(e.move, 0, 8, dt); } FX.update(dt);
     const w = game.world, tx = lerp(p.x, s.at[0] * T, .62) - W / 2, ty = lerp(p.y - 24, s.at[1] * T, .5) - H * .46; cam.x = clamp(damp(cam.x, tx, 2.6, dt), 0, w.w * T - W); cam.y = clamp(damp(cam.y, ty, 2.6, dt), 0, w.h * T - H); cam.shake = 0; cam.kick = 0;
   },
   draw(dt) { // letterbox and one line at a time
     this.bars = damp(this.bars, this.id ? 1 : 0, 6, dt); if (this.bars < .01) return; const b = 74 * this.bars; R('#040507', 0, 0, 1280, b); R('#040507', 0, 720 - b * 2.25, 1280, b * 2.25); if (!this.id) return;
-    const [who, name, text] = this.cur.lines[this.i], shown = Math.floor(this.t * 52), L = wrap(text, 31, 830), x = 178; Face.draw(who, x, 567, game.t, shown < text.length); txt(name, x + 158, 597, 24, FACE_COL[who]); let n = shown; L.slice(0, 3).forEach((l, i) => { txt(l.slice(0, Math.max(0, n)), x + 158, 633 + i * 33, 31, PALE, 'left', 600); n -= l.length + 1; });
-    const touch = Input.device === 'touch', pad = Input.device === 'pad', ok = touch ? 'Tap' : pad ? tokenLabel('B0') : 'ENTER or click', no = touch ? '' : `      ${pad ? tokenLabel('B1') : 'ESC'} to skip`; if (shown >= text.length) txt(`${ok} to continue${no}`, 1246, 48, 21, DIM, 'right', 600); txt(`${this.i + 1} / ${this.cur.lines.length}`, 34, 48, 21, DIM, 'left', 600); if (touch) { R('rgba(255,255,255,.12)', 620, 16, 150, 44); txt('Skip', 695, 46, 23, PALE, 'center'); }
+    const touch = Input.device === 'touch', pad = Input.device === 'pad', x = 178;
+    if (this.ask) { Face.draw('helldiver', x, 567, game.t, false); this.ask.forEach((o, i) => { const b = this.slot(i), on = i === this.pick; R(on ? GOLD : 'rgba(255,255,255,.1)', b[0], b[1], b[2], b[3]); txt(o.say, b[0] + 20, b[1] + 35, 29, on ? INK : PALE, 'left', on ? 700 : 600); }); txt(touch ? 'Tap a reply' : `${pad ? 'Stick and ' + tokenLabel('B0') : 'Arrow keys and ENTER, or click'} to reply`, 1246, 48, 21, DIM, 'right', 600); }
+    else {
+      const [who, name, text] = this.lines[this.i], shown = Math.floor(this.t * 52), L = wrap(text, 31, 830); Face.draw(who, x, 567, game.t, shown < text.length); txt(name, x + 158, 597, 24, FACE_COL[who]); let n = shown; L.slice(0, 3).forEach((l, i) => { txt(l.slice(0, Math.max(0, n)), x + 158, 633 + i * 33, 31, PALE, 'left', 600); n -= l.length + 1; });
+      const ok = touch ? 'Tap' : pad ? tokenLabel('B0') : 'ENTER or click', no = touch ? '' : `      ${pad ? tokenLabel('B1') : 'ESC'} to skip`; if (shown >= text.length) txt(`${ok} to continue${no}`, 1246, 48, 21, DIM, 'right', 600);
+    }
+    if (touch) { R('rgba(255,255,255,.12)', 565, 14, 150, 46); txt('Skip', 640, 45, 23, PALE, 'center'); }
   },
-  press(x, y, touch) { if (touch && x > 620 && x < 770 && y < 70) this.skip(); else this.next(); }
+  slot: i => [336, 578 + i * 62, 800, 52], // where each reply sits, for drawing, mouse and touch
+  hover(x, y) { if (this.ask) { const i = this.ask.findIndex((o, k) => { const b = this.slot(k); return x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]; }); if (i >= 0) this.pick = i; return i; } return -1; },
+  press(x, y, touch) { if (touch && x > 565 && x < 715 && y < 70) return this.skip(); if (this.ask) { const i = this.hover(x, y); if (i >= 0 && this.t > .2) this.answer(i); return; } this.next(); }
 };
 
 // ---------------------------------------------------------------- the ending
@@ -97,12 +69,13 @@ const Epilogue = {
   start() {
     saveGame(); game.noSave = true; game.state = 'epilogue'; this.i = 0; this.t = 0; const all = game.intel.size >= Object.keys(LOGS).length;
     this.lines = [
-      'The signal stopped at 06:12. Across Site Zero, everyone it had been holding upright sat down, and was still.',
-      'Fourteen people were flown out of Delta-9. Six of them were children. One of them counted the engines.',
-      'Super Earth called the broadcast an Automaton forgery. Nobody with family on a colony believed it.',
-      all ? 'With every record recovered from the site, the tribunal had no need to ask who gave the order.' : 'The tribunal asked who gave the order. Too many of the records were still down there in the dark.',
-      'Eight of the nine other sites were opened by the ships that had been sent to guard them.',
-      'The ninth has gone quiet.',
+      'It took four hours and eleven minutes to read the names. When the last one was done, the signal stopped.',
+      'Across Site Zero, everyone it had been holding upright sat down.',
+      'Nell Marren counted three engines. She was right.',
+      all ? 'With every record recovered, the tribunal did not have to ask who gave the order. It asked who had signed for it.' : 'The tribunal asked who had known. Some of the records that could have answered are still down there in the dark.',
+      'Dr. Oda Fenn was found at her desk with the power on. She gave evidence for nine days.',
+      'Eight of the nine other colonies were opened by the ships that had been sent to guard them. The ninth has gone quiet.',
+      'When they came for Mission Control, the chair was empty. The microphone was still warm.',
       'The Helldiver was listed as killed in action. Again.'];
     game.act = 1; game.flags = { ...game.flags }; build(); game.enemies = []; game.radio = []; game.dawn = true; game.props = game.props.filter(q => q.y > 28 * T || q.x < 52 * T || q.x > 79 * T); game.props.push({ type: 'refugees', x: 68 * T, y: 27 * T, w: 14, h: 14 }); const j = game.p.jet; game.p = newPlayer(59 * T, 27 * T); game.p.jet = j; game.p.aim = -.2; capeInit(game.p); cam.x = 30 * T; cam.y = 27 * T - 236; Air.cur = null; Music.cue = 'title'; game.fade = 1.2; game.card = '';
   },
@@ -153,15 +126,23 @@ Object.assign(Face, {
     poly(g, '#4a3326', 16, 40, 16, 18, 24, 7, 38, 6, 42, 12, 30, 14, 22, 24, 20, 40); this.head(g, ['#6d5a52', '#a08c80', '#c8b6a6'], { ...o, hair: '#4a3326', brow: -2, iris: '#5a7a86', mouth: 7, soft: 1, talk: o.talk * .8 }); poly(g, '#4a3326', 19, 26, 19, 13, 27, 6, 34, 6, 33, 13, 26, 17, 22, 26);
     poly(g, '#15171a', 33, 6, 41, 8, 47, 16, 47, 30, 43, 40, 36, 46, 35, 38, 34, 24); poly(g, '#3b3e42', 34, 8, 40, 9.4, 45.6, 16.6, 45.6, 29.6, 42, 39, 37, 44, 36.4, 37, 35.4, 24); poly(g, '#8f918c', 39, 9.4, 45.6, 16.6, 45.6, 24, 43, 20, 40, 13); box(g, '#0b0c0e', 36, 24, 8, 6); const p = .55 + .4 * Math.sin(t * 1.4); box(g, `rgba(255,74,38,${o.blink > .5 ? .1 : p})`, 38, 26, 4, 2); for (let i = 0; i < 3; i++) box(g, '#15171a', 38 + i * 2, 35, 1, 5); g.strokeStyle = '#7a2a22'; g.lineWidth = 1; g.beginPath(); g.moveTo(33.6, 8); g.lineTo(34.4, 24); g.lineTo(35.4, 38); g.stroke();
   },
+  doctor(g, t, o) { // Oda Fenn, who kept the register
+    this.room(g, '#3a3416', '#100e06', '255,226,110', t); for (let i = 0; i < 4; i++) { box(g, '#2a2510', 2 + i * 16, 4, 13, 22); for (let k = 0; k < 4; k++) box(g, k === i ? 'rgba(255,226,110,.8)' : '#5e5226', 4 + i * 16, 7 + k * 5, 9, 2); } poly(g, '#8d9088', 2, 64, 8, 52, 23, 46, 41, 46, 56, 52, 62, 64); poly(g, '#cfd2c8', 5, 64, 11, 54, 24, 48, 40, 48, 53, 54, 59, 64); poly(g, '#f2f3ec', 41, 48, 53, 54, 59, 64, 52, 64, 47, 55); poly(g, '#3a4650', 26, 48, 38, 48, 35, 64, 29, 64); poly(g, '#9ba096', 24, 48, 31, 56, 27, 62, 21, 52); poly(g, '#9ba096', 40, 48, 33, 56, 37, 62, 43, 52); box(g, '#f2b929', 46, 57, 7, 4); box(g, '#22262a', 47, 58, 3, 1);
+    poly(g, '#6f6f72', 17, 30, 17, 15, 25, 6, 39, 6, 47, 15, 47, 30, 44, 34, 20, 34); this.head(g, ['#5a3a2a', '#8a5f45', '#b98a68'], { ...o, hair: '#77777a', brow: -1, iris: '#2a1a10', mouth: 8, soft: 1, talk: o.talk * .7 }); poly(g, '#8a8a8e', 18, 23, 19, 12, 26, 5, 38, 5, 46, 11, 46, 23, 42, 15, 32, 12, 23, 15); poly(g, '#b9b9bc', 36, 6, 43, 9, 45, 18, 40, 12); g.fillStyle = '#77777a'; g.beginPath(); g.arc(31, 4, 6, 0, 7); g.fill(); box(g, '#3a2c22', 24, 32, 3, 1); box(g, '#3a2c22', 38, 32, 3, 1);
+    for (const x of [22, 34]) { g.strokeStyle = '#1b1d20'; g.lineWidth = 1.4; g.beginPath(); g.arc(x + 4, 28, 4.6, 0, 7); g.stroke(); box(g, 'rgba(255,240,180,.4)', x + 5, 25, 2, 3); } box(g, '#1b1d20', 30, 27, 4, 1);
+  },
   child(g, t, o) { // Nell
     this.room(g, '#3a2814', '#120c07', '255,190,100', t); for (let i = 0; i < 5; i++) Light.glow(g, 8 + i * 13, 5 + Math.sin(i * 2) * 2, 6 + Math.sin(t * 2 + i), ['255,190,90', '255,130,90', '150,225,150', '150,190,255'][i % 4], .8);
     poly(g, '#8a5a18', 12, 64, 16, 54, 26, 49, 38, 49, 48, 54, 52, 64); poly(g, '#d9a02c', 14, 64, 18, 55, 27, 51, 37, 51, 46, 55, 50, 64); poly(g, '#f6cf6a', 38, 51, 46, 55, 50, 64, 45, 64); for (let i = 0; i < 3; i++) box(g, '#8a5a18', 31, 54 + i * 4, 2, 2);
     g.save(); g.translate(0, 4); poly(g, '#33190e', 15, 32, 15, 16, 23, 7, 41, 7, 49, 16, 49, 32, 45, 36, 19, 36); for (const s of [13, 47]) { g.fillStyle = '#33190e'; g.beginPath(); g.ellipse(s + 2, 35, 4, 7, 0, 0, 7); g.fill(); box(g, '#c0563c', s, 28, 4, 2); } g.save(); g.translate(32, 28); g.scale(.94, .9); g.translate(-32, -27); this.head(g, ['#8a5640', '#cb9170', '#f3c4a2'], { ...o, hair: '#33190e', brow: -2, iris: '#5a7a86', mouth: 6, soft: 1 }); g.restore(); poly(g, '#33190e', 18, 22, 19, 12, 26, 7, 40, 7, 46, 12, 46, 22, 42, 17, 32, 18, 24, 16); poly(g, '#5a3018', 36, 8, 43, 11, 45, 19, 40, 15); box(g, 'rgba(150,80,60,.5)', 23, 33, 3, 1); box(g, 'rgba(150,80,60,.5)', 39, 33, 3, 1); g.restore();
   }
 });
-Object.assign(FACE_COL, { control: '#e8ecea', subject: '#9fd8ea', child: '#ffd36a' });
+Object.assign(FACE_COL, { control: '#e8ecea', subject: '#9fd8ea', child: '#ffd36a', doctor: '#ffe27a' });
 { const under = drawProp; drawProp = function (g, q, t) {
   if (q.type === 'ilse') { const F = game.flags, on = F.sc_cells || F.ev_cells; if (!on) return; const live = !F.sc_cells, b = live ? Math.sin(t * 1.3) * .6 : 0, C = BC, look = live && game.p.x < q.x ? -1 : 1; drawActor(g, q.x, q.y + 1, look, 96, a => { limb(a, [-4, -7], [7, -10], 5.4, 5, '#4a443a'); limb(a, [7, -10], [13, -2], 4.6, 4, '#38332c'); limb(a, [-5, -6], [4, -3], 5.4, 5, C.m); limb(a, [4, -3], [15, -2], 4.4, 4, C.l); poly(a, '#5a5348', -10, -3, 0, -3, 1, -18 + b, -2, -23 + b, -8, -23 + b, -11, -16); poly(a, C.m, -4, -22 + b, 0, -20 + b, 2, -12, -2, -9); box(a, live ? '#ff5a3a' : '#3a1a14', -2, -17 + b, 2, 3); limb(a, [-4, -20 + b], [3, -13 + b], 4, 3.6, '#5a5348'); limb(a, [3, -13 + b], [9, -9], 3.4, 3, '#a08c80'); a.save(); a.translate(-4, -28 + b); a.rotate(live ? 0 : .5); poly(a, '#4a3326', -6, 5, -6, -4, -1, -7, 3, -5, 1, -2, -2, 0, -2, 6); poly(a, '#a08c80', -2, 4, -2, -3, 1, -5, 4, -3, 4, 1, 2, 5); poly(a, C.m, -2, -5, 2, -6, 4, -3, 1, -2.4); if (live) box(a, '#ff5a3a', 2, -1.6, 2, 1.4); a.restore(); }, { rim: '#c8eef6' }); if (live) Light.add(q.x, q.y - 24, 90, '190,240,255', .7); return; }
-  if (q.type === 'booth') { const x = Math.round(q.x), y = Math.round(q.y), c = ['#120509', '#4c2832', '#a06470']; if (x < cam.x - 90 || x > cam.x + W + 90) return; g.save(); g.translate(x, y); bevel(g, -34, -70, 68, 70, c); px(g, '#0a0608', -28, -64, 56, 34); g.fillStyle = 'rgba(190,240,255,.16)'; g.fillRect(-28, -64, 56, 34); for (let i = 0; i < 14; i++) box(g, `rgba(150,255,215,${game.flags.sc_booth ? .25 : .9})`, -25 + i * 3.7, -38 - Math.abs(Math.sin(t * 6 + i * 1.7)) * (Scene.id === 'booth' && [1, 2].includes(Scene.i) ? 20 : 3), 2, 2 + Math.abs(Math.sin(t * 6 + i * 1.7)) * (Scene.id === 'booth' && [1, 2].includes(Scene.i) ? 20 : 3)); box(g, OUT, -3, -30, 2, 14); g.fillStyle = '#8f918c'; g.beginPath(); g.arc(-2, -32, 4, 0, 7); g.fill(); box(g, '#5a5d60', -5, -33, 6, 1); bevel(g, -30, -16, 60, 16, c); for (let i = 0; i < 7; i++) box(g, i === 2 ? '#ff5a3a' : c[2], -25 + i * 8, -11, 4, 3); box(g, game.flags.sc_booth ? '#5a1f14' : '#ff5a3a', 20, -78, 9, 5); g.restore(); Light.add(q.x, q.y - 46, 90, '190,240,255', .6); return; }
+  if (q.type === 'doctor') { const x = Math.round(q.x), y = Math.round(q.y), c = ['#17140a', '#4d4526', '#8c7c3e'], up = game.flags.pb || (Scene.id === 'doctor' && Scene.lines.slice(0, Scene.i + 1).some(l => /stand up/.test(l[2] || ''))), b = Math.sin(t * 1.5) * .4; if (x < cam.x - 90 || x > cam.x + W + 90) return; g.save(); g.translate(x, y); bevel(g, -40, -74, 80, 74, c); px(g, '#1d1a0d', -34, -68, 68, 56); g.fillStyle = 'rgba(255,226,110,.16)'; g.fillRect(-34, -68, 68, 56); for (let i = 0; i < 5; i++) { box(g, '#3a3418', -32 + i * 13, -66, 11, 15); box(g, `rgba(255,226,110,${.3 + .5 * hash(i + Math.floor(t * 1.5))})`, -30 + i * 13, -62, 7, 2); }
+    { const h = up ? -12 : -5, s = '#d6d8cf'; if (!up) { limb(g, [0, h - 9], [8, h - 9], 6, 5, '#3a4650'); limb(g, [8, h - 9], [9, -12], 5, 4, '#3a4650'); } else { limb(g, [-1, h - 14], [-2, -12], 6, 5, '#3a4650'); limb(g, [2, h - 14], [4, -12], 6, 5, '#2c3640'); } const H = up ? h - 14 : h - 10; poly(g, s, -6, H + 6, 6, H + 6, 6, H - 12 + b, 3, H - 16 + b, -4, H - 16 + b, -6, H - 11 + b); limb(g, [3, H - 12 + b], [up ? 12 : 10, H - (up ? 10 : 4)], 4, 3, s); g.fillStyle = '#8a5f45'; g.beginPath(); g.arc(0, H - 21 + b, 4.6, 0, 7); g.fill(); poly(g, '#8a8a8e', -5, H - 20 + b, -4, H - 26 + b, 1, H - 27 + b, 5, H - 24 + b, 0, H - 23 + b, -3, H - 18 + b); g.fillStyle = '#77777a'; g.beginPath(); g.arc(-4, H - 26 + b, 2.6, 0, 7); g.fill(); box(g, '#1b1d20', 1, H - 22 + b, 4, 2); }
+    bevel(g, 10, -26, 22, 14, c); g.fillStyle = 'rgba(210,240,255,.10)'; g.fillRect(-34, -68, 68, 56); g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(-20, -68); g.lineTo(-10, -68); g.lineTo(-28, -12); g.lineTo(-34, -12); g.lineTo(-34, -24); g.fill(); px(g, c[0], -2, -68, 2, 56); g.restore(); Light.add(q.x, q.y - 42, 100, '255,226,130', .7); return; }
+  if (q.type === 'booth') { const x = Math.round(q.x), y = Math.round(q.y), c = ['#120509', '#4c2832', '#a06470']; if (x < cam.x - 90 || x > cam.x + W + 90) return; g.save(); g.translate(x, y); bevel(g, -34, -70, 68, 70, c); px(g, '#0a0608', -28, -64, 56, 34); g.fillStyle = 'rgba(190,240,255,.16)'; g.fillRect(-28, -64, 56, 34); for (let i = 0; i < 14; i++) box(g, `rgba(150,255,215,${game.flags.sc_booth ? .25 : .9})`, -25 + i * 3.7, -38 - Math.abs(Math.sin(t * 6 + i * 1.7)) * (Scene.id === 'booth' && /TAKE/.test(Scene.lines[Scene.i]?.[1] || '') ? 20 : 3), 2, 2 + Math.abs(Math.sin(t * 6 + i * 1.7)) * (Scene.id === 'booth' && /TAKE/.test(Scene.lines[Scene.i]?.[1] || '') ? 20 : 3)); box(g, OUT, -3, -30, 2, 14); g.fillStyle = '#8f918c'; g.beginPath(); g.arc(-2, -32, 4, 0, 7); g.fill(); box(g, '#5a5d60', -5, -33, 6, 1); bevel(g, -30, -16, 60, 16, c); for (let i = 0; i < 7; i++) box(g, i === 2 ? '#ff5a3a' : c[2], -25 + i * 8, -11, 4, 3); box(g, game.flags.sc_booth ? '#5a1f14' : '#ff5a3a', 20, -78, 9, 5); g.restore(); Light.add(q.x, q.y - 46, 90, '190,240,255', .6); return; }
   return under(g, q, t);
 }; }
